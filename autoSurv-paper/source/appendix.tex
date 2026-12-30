@@ -1,0 +1,69 @@
+\section{Exact Gaussian-Conjugate Longitudinal Marginal Likelihood}
+\label{app:conj_gh}
+
+For patient $i$, stack all $m_i = \sum_{o,m} \Omega_{i,o,m}$ observed biomarker residuals into $\mathbf{r}_i \in \mathbb{R}^{m_i}$ with diagonal noise variance $\mathbf{R}_i = \operatorname{diag}(\sigma_{m(l)}^2)$ and $m_i \times 2$ random-effect design matrix $\mathbf{Z}_i$ having rows $\mathbf{z}_{i,o,m}^\top = (\gamma_{0,m},\, \gamma_{1,m} t_{i,o})$. Under $\mathbf{b}_i \sim \mathcal{N}_2(\mathbf{0}, \mathbf{D})$ ($\mathbf{D} = \mathbf{L}\mathbf{L}^\top$) and $\mathbf{r}_i \mid \mathbf{b}_i \sim \mathcal{N}_{m_i}(\mathbf{Z}_i\mathbf{b}_i, \mathbf{R}_i)$, completing the square in $\mathbf{b}_i$ yields
+\begin{align*}
+  &\log p(\mathbf{r}_i \mid \mathbf{b}_i) + \log \phi_2(\mathbf{b}_i;\, \mathbf{0}, \mathbf{D}) \\
+  &\quad = -\frac{m_i}{2}\log(2\pi) - \frac{1}{2}\sum_{l=1}^{m_i}\log\sigma_{m(l)}^2 - \frac{1}{2}\mathbf{r}_i^\top \mathbf{R}_i^{-1}\mathbf{r}_i - \frac{1}{2}\log|\mathbf{D}| - \log(2\pi) \\
+  &\qquad -\frac{1}{2}\mathbf{b}_i^\top\boldsymbol{\Lambda}_i\mathbf{b}_i + \mathbf{h}_i^\top\mathbf{b}_i,
+\end{align*}
+where $\boldsymbol{\Lambda}_i = \mathbf{D}^{-1} + \mathbf{Z}_i^\top\mathbf{R}_i^{-1}\mathbf{Z}_i$ and $\mathbf{h}_i = \mathbf{Z}_i^\top\mathbf{R}_i^{-1}\mathbf{r}_i$ match \eqref{eq:conj_prec}. Setting $\hat{\mathbf{V}}_i^{\text{long}} = \boldsymbol{\Lambda}_i^{-1}$ and $\hat{\mathbf{b}}_i^{\text{long}} = \hat{\mathbf{V}}_i^{\text{long}}\mathbf{h}_i$, we have $-\frac{1}{2}\mathbf{b}_i^\top\boldsymbol{\Lambda}_i\mathbf{b}_i + \mathbf{h}_i^\top\mathbf{b}_i = -\frac{1}{2}(\mathbf{b}_i - \hat{\mathbf{b}}_i^{\text{long}})^\top \boldsymbol{\Lambda}_i (\mathbf{b}_i - \hat{\mathbf{b}}_i^{\text{long}}) + \frac{1}{2}\mathbf{h}_i^\top \hat{\mathbf{b}}_i^{\text{long}}$, which gives the exact identity
+\[
+  p(\mathbf{y}_i \mid \mathbf{b}_i)\,\phi_2(\mathbf{b}_i;\, \mathbf{0}, \mathbf{D}) = p(\mathbf{y}_i \mid \boldsymbol{\theta}_{\text{long}})\,\phi_2\!\big(\mathbf{b}_i;\, \hat{\mathbf{b}}_i^{\text{long}}, \hat{\mathbf{V}}_i^{\text{long}}\big),
+\]
+with closed-form marginal longitudinal log-likelihood
+\[
+  \log p(\mathbf{y}_i \mid \boldsymbol{\theta}_{\text{long}}) = -\frac{m_i}{2}\log(2\pi) - \frac{1}{2}\sum_{l=1}^{m_i}\log\sigma_{m(l)}^2 - \frac{1}{2}\sum_{l=1}^{m_i}\frac{r_{i,l}^2}{\sigma_{m(l)}^2} - \log(L_{00}L_{11}) - \frac{1}{2}\log|\boldsymbol{\Lambda}_i| + \frac{1}{2}\mathbf{h}_i^\top \hat{\mathbf{b}}_i^{\text{long}}.
+\]
+Because $\boldsymbol{\Lambda}_i$ is $2\times 2$ symmetric positive definite, its determinant, inverse $\hat{\mathbf{V}}_i^{\text{long}}$, and lower-triangular Cholesky factor $\mathbf{C}_i$ are computed in $\approx 15$ floating-point operations per patient with zero matrix allocations.
+
+\section{Closed-Form Cumulative Hazard Derivatives and Louis Fisher-Identity Gradient}
+\label{app:louis_grad}
+
+\subsection{Exact Derivatives of the Piecewise-Exponential Cumulative Hazard}
+For an active hazard interval $[a_j, u_j]$ ($\Delta_j = u_j - a_j > 0$) with $\log h_{i,k}(t) = c_0 + c_1 t$, writing $z = c_1\Delta_j$ and $E_a = \exp(c_0 + c_1 a_j)$, $E_u = \exp(c_0 + c_1 u_j)$, direct differentiation of \eqref{eq:exact_cumhaz} yields $\partial H_{i,k,j}/\partial c_0 = H_{i,k,j}$ and
+\[
+  \frac{\partial H_{i,k,j}}{\partial c_1} = \begin{cases}
+    \dfrac{(c_1 u_j - 1)E_u - (c_1 a_j - 1)E_a}{c_1^2}, & |z| \ge 10^{-4}, \\[8pt]
+    a_j H_{i,k,j} + E_a \Delta_j^2 \!\left(\dfrac{1}{2} + \dfrac{z}{3} + \dfrac{z^2}{8} + \dfrac{z^3}{30}\right), & |z| < 10^{-4},
+  \end{cases}
+\]
+which is $C^\infty$-smooth across $|z| = 10^{-4}$ and accurate to machine precision ($<10^{-15}$).
+
+\subsection{Proof of Exact Marginal Gradient Without Differentiating Through $\mathbf{C}_i$}
+Let $f_i(\mathbf{b}; \boldsymbol{\theta}) = p(\mathbf{y}_i, T_i, \delta_i, \mathbf{b} \mid \boldsymbol{\theta})$ denote patient $i$'s complete-data joint density and $L_i(\boldsymbol{\theta}) = \int_{\mathbb{R}^2} f_i(\mathbf{b}; \boldsymbol{\theta})\,d\mathbf{b}$ the marginal likelihood. By differentiation under the integral sign (justified by dominated convergence on the smooth Gaussian--exponential density):
+\[
+  \nabla_{\boldsymbol{\theta}} \log L_i(\boldsymbol{\theta})
+  = \frac{1}{L_i(\boldsymbol{\theta})} \int_{\mathbb{R}^2} \nabla_{\boldsymbol{\theta}} f_i(\mathbf{b}; \boldsymbol{\theta})\,d\mathbf{b}
+  = \int_{\mathbb{R}^2} \Big[\nabla_{\boldsymbol{\theta}} \log f_i(\mathbf{b}; \boldsymbol{\theta})\Big]\, \frac{f_i(\mathbf{b}; \boldsymbol{\theta})}{L_i(\boldsymbol{\theta})}\,d\mathbf{b}
+  = \mathbb{E}_{\mathbf{b}_i \mid \mathbf{y}_i, T_i, \delta_i}\!\big[\nabla_{\boldsymbol{\theta}} \log f_i(\mathbf{b}_i; \boldsymbol{\theta})\big].
+\]
+Applying the exact conjugate change of variables $\mathbf{b} = \hat{\mathbf{b}}_i^{\text{long}} + \mathbf{C}_i\mathbf{u}$ solely to evaluate the posterior expectation yields
+\[
+  \frac{f_i(\hat{\mathbf{b}}_i^{\text{long}} + \mathbf{C}_i\mathbf{u}; \boldsymbol{\theta})\,|\det\mathbf{C}_i|}{L_i(\boldsymbol{\theta})}
+  = \frac{p(T_i, \delta_i \mid \hat{\mathbf{b}}_i^{\text{long}} + \mathbf{C}_i\mathbf{u}; \boldsymbol{\theta})\,\phi_2(\mathbf{u}; \mathbf{0}, \mathbf{I}_2)}{\int p(T_i, \delta_i \mid \hat{\mathbf{b}}_i^{\text{long}} + \mathbf{C}_i\mathbf{u}'; \boldsymbol{\theta})\,\phi_2(\mathbf{u}'; \mathbf{0}, \mathbf{I}_2)\,d\mathbf{u}'},
+\]
+whose 49-node Gauss--Hermite weights are precisely $\tilde{w}_{i,q} = \omega_q\, p(T_i, \delta_i \mid \mathbf{b}_{i,q}; \boldsymbol{\theta}) / \sum_{r=1}^{49}\omega_r\, p(T_i, \delta_i \mid \mathbf{b}_{i,r}; \boldsymbol{\theta})$. Thus \eqref{eq:louis_grad} yields the exact marginal gradient with respect to every parameter in $\boldsymbol{\theta}$—including $\mathbf{L}$, $\sigma_m$, and $\gamma_m$—without ever differentiating $\hat{\mathbf{b}}_i^{\text{long}}(\boldsymbol{\theta})$ or $\mathbf{C}_i(\boldsymbol{\theta})$.
+
+\section{Finite-Sample Validity of Conditional Survival Universal Inference}
+\label{app:cond_ui}
+
+\begin{proposition}[Finite-Sample Level Control of \code{validate\_surv()}]
+\label{prop:cond_ui}
+Partition the $N$ independent patients into strictly disjoint training ($\mathcal{T}$) and validation ($\mathcal{V}$) cohorts. Let $\hat{\boldsymbol{\theta}}_{\text{train}}$ be any multivariate joint model fitted arbitrarily on $\mathcal{T}$, and consider the composite null hypothesis $H_0: \boldsymbol{\alpha} = \mathbf{0}$ (no association between longitudinal biomarker trajectories and cause-specific survival hazards, while allowing arbitrary nuisance longitudinal distributions and arbitrary baseline hazard shapes $\boldsymbol{\theta}_{\text{surv}} = (\boldsymbol{\eta}_0, \boldsymbol{\phi})$). Let $\hat{\boldsymbol{\theta}}_{\text{surv},\mathcal{V}} = \arg\max_{\boldsymbol{\theta}_{\text{surv}}} \sum_{i\in\mathcal{V}} \log p(T_i, \delta_i \mid \mathbf{w}_i; \boldsymbol{\theta}_{\text{surv}})$ be the pure survival MLE fitted exclusively on $\mathcal{V}$. Then the Conditional Survival split-likelihood-ratio statistic $E_{\text{cond}}$ in \eqref{eq:cond_ui} satisfies
+\[
+  \mathbb{E}_{H_0}\!\big[E_{\text{cond}} \mid \mathcal{T}, \mathbf{Y}_{\mathcal{V}}\big] \le 1
+  \qquad \text{and hence} \qquad
+  \mathbb{P}_{H_0}\!\big(E_{\text{cond}} \ge 1/\alpha\big) \le \alpha \qquad \forall\,\alpha \in (0, 1).
+\]
+\end{proposition}
+
+\begin{proof}
+Under $H_0: \boldsymbol{\alpha} = \mathbf{0}$, the competing-risks outcome $(T_i, \delta_i)$ is conditionally independent of $\mathbf{b}_i$ and hence of $\mathbf{y}_i$ given baseline covariates $\mathbf{w}_i$: its true conditional density is $p(T_i, \delta_i \mid \mathbf{y}_i, \mathbf{w}_i) = p(T_i, \delta_i \mid \mathbf{w}_i; \boldsymbol{\theta}_{\text{surv}}^*)$ for some unknown true survival parameter $\boldsymbol{\theta}_{\text{surv}}^*$. By definition of the validation-cohort survival MLE, $\prod_{i\in\mathcal{V}} p(T_i, \delta_i \mid \mathbf{w}_i; \hat{\boldsymbol{\theta}}_{\text{surv},\mathcal{V}}) \ge \prod_{i\in\mathcal{V}} p(T_i, \delta_i \mid \mathbf{w}_i; \boldsymbol{\theta}_{\text{surv}}^*)$ deterministically. Conditioning on $(\mathcal{T}, \mathbf{Y}_{\mathcal{V}})$ (which fixes $\hat{\boldsymbol{\theta}}_{\text{train}}$ and every patient's longitudinal posterior $\mathcal{N}(\hat{\mathbf{b}}_i^{\text{long}}, \hat{\mathbf{V}}_i^{\text{long}})$ independently of the random survival outcomes $\{(T_i, \delta_i)\}_{i\in\mathcal{V}}$ under $H_0$):
+\[
+  \mathbb{E}_{H_0}\!\big[E_{\text{cond}} \mid \mathcal{T}, \mathbf{Y}_{\mathcal{V}}\big]
+  \le \prod_{i\in\mathcal{V}} \mathbb{E}_{\boldsymbol{\theta}_{\text{surv}}^*}\!\left[\frac{p(T_i, \delta_i \mid \mathbf{y}_i; \hat{\boldsymbol{\theta}}_{\text{train}})}{p(T_i, \delta_i \mid \mathbf{w}_i; \boldsymbol{\theta}_{\text{surv}}^*)}\right]
+  = \prod_{i\in\mathcal{V}} \int p(T_i, \delta_i \mid \mathbf{y}_i; \hat{\boldsymbol{\theta}}_{\text{train}})\,d(T_i, \delta_i) = 1,
+\]
+because $p(T_i, \delta_i \mid \mathbf{y}_i; \hat{\boldsymbol{\theta}}_{\text{train}}) = \int p(T_i, \delta_i \mid \mathbf{b}_i; \hat{\boldsymbol{\theta}}_{\text{train}})\,\phi_2(\mathbf{b}_i; \hat{\mathbf{b}}_i^{\text{long}}, \hat{\mathbf{V}}_i^{\text{long}})\,d\mathbf{b}_i$ is a properly normalised probability density over $(T_i, \delta_i)$ (a convex mixture of proper survival densities). Taking unconditional expectation and applying Markov's inequality proves $\mathbb{P}_{H_0}(E_{\text{cond}} \ge 1/\alpha) \le \alpha$ in exact finite samples \citep{wasserman2020universal}.
+\end{proof}

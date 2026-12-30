@@ -1,0 +1,88 @@
+\section{Introduction}
+\label{sec:intro}
+
+In clinical trials, longitudinal disease registries, and electronic health record (EHR) cohorts, patient survival and competing clinical endpoints---such as death, organ transplantation, disease relapse, or hospital readmission---are routinely accompanied by repeated measurements of endogenous physiological biomarkers, including serum bilirubin, albumin, prothrombin time, CD4 cell counts, prostate-specific antigen, and estimated glomerular filtration rate \citep{murtaugh1994primary,tsiatis1995modeling,lin2002latent,rizopoulos2012joint}. Practitioners seeking to relate biomarker evolution to time-to-event risk often turn to the extended counting-process Cox proportional hazards model \citep{cox1972regression,therneau2000modeling}, carrying forward the most recently observed measurement (last-observation-carried-forward, LOCF) as a time-varying covariate. Yet it has been rigorously established for decades that naive time-varying Cox regression suffers severe statistical failure when biomarkers are endogenous \citep{prentice1982covariate,wulfsohn1997joint,tsiatis2004joint}: random assay noise attenuates hazard ratios toward zero, intermittent visit schedules misrepresent biomarker values between appointments, and informative dropout truncates longitudinal trajectories precisely for the highest-risk patients, collapsing nominal 95\% confidence-interval coverage below 10\%.
+
+Joint longitudinal--survival models resolve all three biases simultaneously by linking a multivariate mixed-effects trajectory model for the noise-free biomarker evolution $m_i(t)$ to cause-specific hazard submodels for the competing time-to-event outcomes \citep{faucett1996simultaneously,wulfsohn1997joint,henderson2000joint,elashoff2008joint,williamson2008joint,andrinopoulou2014joint}. Beyond unbiased inference on biomarker--hazard association parameters $\boldsymbol{\alpha}$, joint models unlock \emph{personalised dynamic risk prediction}: as each new clinic visit arrives at landmark time $t_{\text{land}}$, Bayes' rule updates the patient's posterior random-effect distribution given survival up to $t_{\text{land}}$ and updates their prospective failure probability over any future clinical horizon $[t_{\text{land}}, t_{\text{hor}}]$ \citep{rizopoulos2011dynamic,mauguen2013dynamic,rizopoulos2017dynamic,ferrer2019individual}.
+
+Despite their theoretical appeal and widespread adoption in biostatistics \citep{papageorgiou2019overview}, existing joint-modelling software leaves four critical practical bottlenecks unresolved (Table~\ref{tab:surv_comp}):
+
+\begin{enumerate}
+  \item \textbf{Prohibitive computational cost at multi-biomarker and biobank scales.} Full Bayesian MCMC suites such as \texttt{JMbayes} \citep{rizopoulos2016jmbayes}, \texttt{JMbayes2} \citep{rizopoulos2024jmbayes2}, and \texttt{rstanarm} \citep{brilleman2018joint} provide rich modelling flexibility but require tens of seconds for a single biomarker on $N=300$ patients, minutes to hours for multivariate competing-risks cohorts, and days or weeks on modern EHR cohorts with $N \ge 10{,}000$ patients. Frequentist Monte Carlo EM implementations such as \texttt{joineRML} \citep{hickey2016joint,hickey2018joinerml} exhibit slow stochastic EM convergence and require over a minute even on a 1-biomarker 312-patient cohort, while two-stage regression-calibration shortcuts (\texttt{lme4} BLUPs plugged into \texttt{coxph}; \citealt{ye2008semiparametric}) remain biased under informative dropout and ignore longitudinal estimation uncertainty in survival standard errors.
+  \item \textbf{Fixed-grid Gauss--Hermite quadrature peak collapse.} Classical frequentist maximum-likelihood joint models integrate over random effects $\mathbf{b}_i$ via fixed-grid Gauss--Hermite quadrature centred on the prior $\mathcal{N}(\mathbf{0}, \mathbf{D})$ \citep{wulfsohn1997joint,hsieh2006joint}. As a patient's number of visits $n_i$ grows or residual measurement noise $\sigma_m$ shrinks, the longitudinal likelihood $p(\mathbf{y}_i \mid \mathbf{b}_i)$ concentrates into a needle-sharp peak far narrower than the prior support, causing fixed-grid quadrature error to explode by many orders of magnitude \citep{liu1994note,pinheiro1995approximations,rizopoulos2012fast}. Although pseudo-adaptive Gauss--Hermite quadrature \citep{rizopoulos2010jm,rizopoulos2012fast} alleviates this for univariate models, it relies on an approximate preliminary LME fit rather than updating the exact conjugate centre dynamically inside the joint likelihood, and is restricted to single-biomarker models in \texttt{JM}.
+  \item \textbf{Missing-visit fragility and manual hazard-spline tuning.} In multi-biomarker clinical datasets such as the Mayo Clinic Primary Biliary Cholangitis (PBC) trial \citep{murtaugh1994primary}, secondary laboratory assays (e.g., alkaline phosphatase, AST, prothrombin time) are frequently missing at individual clinic visits. Requiring complete-case rows across all biomarkers discards valuable patient follow-up and can trigger dataset-alignment failures in multi-model interfaces. Furthermore, piecewise-exponential or spline baseline hazards require careful smoothness regularisation to avoid noisy step jumps in sparsely observed late follow-up intervals \citep{royston2002flexible,crowther2013joint}.
+  \item \textbf{Absence of finite-sample out-of-sample confirmation for joint associations.} While Wald tests and Bayesian credible intervals assess $\boldsymbol{\alpha}$ under correct model specification, clinical biostatisticians increasingly require assumption-lean out-of-sample confirmation on strictly patient-disjoint validation cohorts. Standard split-sample Universal Inference \citep{wasserman2020universal} applied naively to the full joint density $p(\mathbf{y}_i, T_i, \delta_i)$ must refit dozens of longitudinal fixed effects, loadings, and variance components on the validation split under $H_0: \boldsymbol{\alpha} = \mathbf{0}$, incurring a severe nuisance-parameter degrees-of-freedom tax that destroys power.
+\end{enumerate}
+
+\subsection{Contributions of \texttt{autoSurv}}
+
+We resolve all four bottlenecks in \texttt{autoSurv} (v0.2.0), a zero-dependency R/C++17 OpenMP package (\url{https://github.com/tomwenseleers/autoSurv}) combining four exact numerical and statistical advances (summarised in Figure~\ref{fig:arch}):
+
+\begin{itemize}
+  \item \textbf{Exact Gaussian-conjugate adaptive 2-D Gauss--Hermite quadrature.} Exploiting the exact Gaussian conjugacy $p(\mathbf{y}_i \mid \mathbf{b}_i)\,p(\mathbf{b}_i) = p(\mathbf{y}_i)\,\mathcal{N}(\mathbf{b}_i \mid \hat{\mathbf{b}}_i^{\text{long}}, \hat{\mathbf{V}}_i^{\text{long}})$ analytically inside every likelihood evaluation integrates out the entire multivariate longitudinal likelihood to machine precision (including arbitrary visit-level missingness across all $M$ biomarkers), leaving 49 tensor $7\times 7$ Gauss--Hermite nodes to integrate \emph{solely} the smooth survival likelihood. As we demonstrate numerically, this exact change of variables eliminates quadrature peak collapse completely ($<10^{-14}$ absolute log-likelihood error even at $n_i = 15$ visits and $\sigma = 0.10$, where fixed $7\times 7$ GH errs by $>200$ nats).
+  \item \textbf{Closed-form hazard integration, Louis Fisher-identity gradients, and Fellner--Schall REML.} Within every piecewise-exponential baseline hazard interval, both the cumulative hazard $\int_{a_j}^{b_j} h_{i,k}(t \mid \mathbf{b}_i)\,dt$ and all partial derivatives are evaluated in exact closed form (with fourth-order Taylor stabilisation near zero slope), eliminating nested Gauss--Kronrod survival quadrature. By Louis's marginal score identity \citep{louis1982finding}, exact marginal gradients across all longitudinal, loading, covariance, and competing-risks parameters are accumulated in a single OpenMP pass over patients (verified against central finite differences to $<10^{-6}$), driving compiled C++17 L-BFGS \citep{nocedal1980updating} with outer Fellner--Schall REML smoothness selection \citep{wood2017generalized} for baseline hazards.
+  \item \textbf{Observed-Hessian and patient-clustered Huber--White sandwich CIs plus millisecond dynamic prediction.} Post-convergence, \texttt{autoSurv} computes both the full observed Hessian inverse and the patient-clustered Huber--White sandwich covariance \citep{white1982maximum}, and reuses the exact conjugate quadrature kernel in \texttt{dynamic\_predict()} to score 2,000 held-out patients in $0.020$\,s.
+  \item \textbf{Exact Conditional Survival Universal Inference.} Factorising $p(\mathbf{y}_i, T_i, \delta_i) = p(\mathbf{y}_i)\,p(T_i, \delta_i \mid \mathbf{y}_i)$ eliminates \emph{every} longitudinal nuisance parameter from the composite-null Universal Inference split likelihood ratio \citep{wasserman2020universal}, delivering exact finite-sample Type-I error control ($\mathbb{P}_{H_0}(E_{\text{cond}} \ge 1/\alpha) \le \alpha$) with high power on patient-disjoint clinical splits.
+\end{itemize}
+
+\begin{figure}[t]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[
+  box/.style={rectangle, rounded corners=4pt, draw=bioNavy, fill=bioLight, thick,
+              text width=3.55cm, align=center, minimum height=1.1cm, font=\small},
+  core/.style={rectangle, rounded corners=5pt, draw=bioTeal, fill=bioTeal!10, very thick,
+               text width=4.7cm, align=center, minimum height=1.25cm, font=\small\bfseries},
+  outbox/.style={rectangle, rounded corners=4pt, draw=bioCrimson, fill=bioCrimson!7, thick,
+                 text width=3.75cm, align=center, minimum height=1.1cm, font=\small},
+  arr/.style={-{Stealth[length=2.4mm]}, thick, color=bioNavy}
+]
+  \node[box] (in1) {\textbf{Multivariate Biomarkers}\\$M \ge 1$ repeated labs,\\irregular visit times,\\native visit-level \texttt{NA}};
+  \node[box, below=0.55cm of in1] (in2) {\textbf{Competing Risks}\\Event times $T_i$,\\causes $\delta_i \in \{0,1,\dots,K\}$,\\baseline covariates $\mathbf{w}_i$};
+  \node[box, below=0.55cm of in2] (in3) {\textbf{Association Link}\\Current value $m_i(t)$,\\trajectory slope $m_i'(t)$,\\or shared random effects};
+
+  \node[core, right=1.1cm of in1, yshift=-0.1cm] (eng1) {1.\ Exact Conjugate Factorisation\\{\normalfont\footnotesize Closed-form $\mathcal{N}(\hat{\mathbf{b}}_i^{\text{long}},\hat{\mathbf{V}}_i^{\text{long}})$\\+ $7\times 7$ adaptive GH on survival}};
+  \node[core, below=0.55cm of eng1] (eng2) {2.\ C++17 OpenMP L-BFGS + REML\\{\normalfont\footnotesize Exact closed-form $\int h_{i,k}(t)\,dt$,\\Louis Fisher-identity gradients,\\Fellner--Schall REML $\lambda_{h_0}$}};
+  \node[core, below=0.55cm of eng2] (eng3) {3.\ Robust \& Conditional UI\\{\normalfont\footnotesize Observed Hessian + patient\\Huber--White sandwich CIs,\\Conditional Survival UI $E_{\text{cond}}$}};
+
+  \node[outbox, right=1.1cm of eng1] (out1) {\textbf{Unbiased Hazard Ratios}\\Cause-specific $\hat{\boldsymbol{\alpha}}_k, \hat{\boldsymbol{\phi}}_k$,\\exact longitudinal slopes\\\& biomarker loadings $\hat{\boldsymbol{\gamma}}_m$};
+  \node[outbox, below=0.55cm of out1] (out2) {\textbf{Dynamic Risk Prediction}\\Personalised survival curves\\$P(T_i > t_{\text{hor}} \mid T_i > t_{\text{land}}, \mathbf{Y}_i)$\\(2k patients in 0.02\,s)};
+  \node[outbox, below=0.55cm of out2] (out3) {\textbf{Patient-Disjoint Confirmation}\\Exact Conditional UI $\log e$\\(zero longitudinal df tax)\\\& paired predictive tests};
+
+  \draw[arr] (in1.east) -- (eng1.west);
+  \draw[arr] (in2.east) -- (eng2.west);
+  \draw[arr] (in3.east) -- (eng2.west);
+  \draw[arr] (eng1.south) -- (eng2.north);
+  \draw[arr] (eng2.south) -- (eng3.north);
+  \draw[arr] (eng1.east) -- (out1.west);
+  \draw[arr] (eng2.east) -- (out2.west);
+  \draw[arr] (eng3.east) -- (out3.west);
+\end{tikzpicture}%
+}
+\caption{Architecture of \texttt{autoSurv} v0.2.0. Multivariate longitudinal biomarkers with irregular visits and native missingness are coupled to competing-risks hazards via exact Gaussian-conjugate adaptive 2-D Gauss--Hermite quadrature, analytical hazard integration, Louis Fisher-identity gradients in compiled OpenMP L-BFGS + REML, Huber--White sandwich CIs, and Conditional Survival Universal Inference.}
+\label{fig:arch}
+\end{figure}
+
+\begin{table}[t]
+\centering
+\caption{Comparison of \texttt{autoSurv} v0.2.0 against flagship joint longitudinal--survival software packages.}
+\label{tab:surv_comp}
+\footnotesize
+\setlength{\tabcolsep}{3.8pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lcccccc@{}}
+\toprule
+\textbf{Capability} & \textbf{\texttt{autoSurv}} & \textbf{\texttt{JMbayes2}} & \textbf{\texttt{JM}} & \textbf{\texttt{joineRML}} & \textbf{\texttt{INLAjoint}} & \textbf{2-Stage \texttt{lme4}+Cox} \\
+\midrule
+Inference engine & \textbf{Exact Conjug.\ aGH + L-BFGS} & Bayesian MCMC & Pseudo-aGH & MCEM & INLA & Plug-in BLUP \\
+Multivariate biomarkers ($M \ge 2$) & \textbf{Yes (native visit NA)} & Yes (aligned df) & No ($M=1$) & Yes & Yes & Separate \\
+Competing risks ($K \ge 2$) & \textbf{Native} & Native & Limited & No ($K=1$) & Native & Separate \\
+Current value + slope link & \textbf{Yes (closed-form $\int h$)} & Yes (GK quad.) & Yes (GK quad.) & Shared RE & Yes & LOCF/BLUP \\
+REML baseline-hazard smoothing & \textbf{Yes (Fellner--Schall)} & P-splines (MCMC) & Manual knots & Unsmoothed & RW2 (INLA) & Breslow \\
+Huber--White sandwich CIs & \textbf{Yes (patient-clustered)} & Posterior CrI & Observed Hess. & Bootstrap & Posterior CrI & Uncalibrated \\
+Conditional Survival UI & \textbf{Yes (exact finite-sample)} & No & No & No & No & No \\
+10,000-patient $\times$ 5-bio EHR & \textbf{24.5\,s (4t) / 26.5\,s (8t)} & Hours--Days & $M=1$ only & Hours & Minutes & Biased \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}

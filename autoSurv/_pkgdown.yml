@@ -1,0 +1,35 @@
+url: https://tomwenseleers.github.io/autoSurv/
+destination: ../docs
+template:
+  bootstrap: 5
+  bootswatch: flatly
+
+navbar:
+  structure:
+    left: [intro, reference, articles]
+    right: [search, github]
+  components:
+    articles:
+      text: Articles
+      menu:
+      - text: Getting Started with autoSurv
+        href: articles/autoSurv.html
+      - text: Benchmarks, PBC Clinical Analysis & 10k-Patient EHR Scaling
+        href: articles/benchmarks.html
+
+reference:
+- title: Joint Longitudinal-Survival Fitting
+  contents:
+  - joint_surv
+- title: Inference, Extractors, Dynamic Prediction & Validation
+  contents:
+  - confint.autoSurv
+  - autoSurv_extractors
+  - dynamic_predict
+  - time_auc
+  - split_surv_data
+  - validate_surv
+- title: Simulation & Diagnostics
+  contents:
+  - sim_joint_surv
+  - plot.autoSurv

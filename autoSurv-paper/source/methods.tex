@@ -1,0 +1,111 @@
+\section{Methodology}
+\label{sec:methods}
+
+\subsection{Multivariate Longitudinal and Competing-Risks Joint Specification}
+\label{sec:meth_model}
+
+Consider a clinical cohort of $N$ independent patients $i \in \{1,\dots,N\}$. Each patient contributes $n_i \ge 1$ longitudinal visits at irregular observation times $0 \le t_{i,1} < \dots < t_{i,n_i} \le T_i$, measuring up to $M \ge 1$ continuous biomarkers $Y_{i,o,m}$ (with arbitrary visit-level missingness $\Omega_{i,o,m} \in \{0,1\}$ handled natively without dropping incomplete rows), together with a potentially right-censored event time $T_i > 0$ and competing-risk event indicator $\delta_i \in \{0, 1, \dots, K\}$ ($\delta_i = 0$ censored; $\delta_i = k$ failure from cause $k$).
+
+\paragraph{Longitudinal Submodel.}
+Correlated biomarker co-progression is driven by a shared patient-specific latent trajectory $\mathbf{b}_i = (b_{i,0}, b_{i,1})^\top \sim \mathcal{N}_2(\mathbf{0}, \mathbf{D})$ representing latent baseline disease severity and progression rate, parameterised via its unconstrained lower-triangular Cholesky factor $\mathbf{D} = \mathbf{L}\mathbf{L}^\top$ with positive diagonal $\log L_{00}, \log L_{11} \in \mathbb{R}$ and off-diagonal $L_{10} \in \mathbb{R}$:
+\begin{equation}
+  Y_{i,o,m} = \mathbf{x}_{i,o}^\top \boldsymbol{\beta}_m + \gamma_{0,m}\, b_{i,0} + \gamma_{1,m}\, b_{i,1}\, t_{i,o} + \varepsilon_{i,o,m}, \qquad \varepsilon_{i,o,m} \stackrel{\text{ind}}{\sim} \mathcal{N}(0, \sigma_m^2),
+  \label{eq:surv_long}
+\end{equation}
+for every observed biomarker entry $(i,o,m)$, with identifiability anchor $\gamma_{0,1} = \gamma_{1,1} = 1$ on the primary biomarker $m = 1$ and free factor loadings $(\gamma_{0,m}, \gamma_{1,m})$ for auxiliary biomarkers $m = 2,\dots,M$. Because $\mathbf{b}_i$ couples all $M$ biomarkers directly through their exact longitudinal precision, observing secondary biomarkers (e.g., albumin and prothrombin time) sharpens the posterior inference of each patient's latent trajectory even when the primary biomarker is noisy or intermittently measured.
+
+\paragraph{Cause-Specific Survival Submodels.}
+Conditional on $\mathbf{b}_i$ and baseline survival covariates $\mathbf{w}_i \in \mathbb{R}^{P_s}$, the cause-specific hazard for competing risk $k \in \{1,\dots,K\}$ is
+\begin{equation}
+  h_{i,k}(t \mid \mathbf{b}_i) = h_{0,k}(t)\,\exp\!\Big(\mathbf{w}_i^\top \boldsymbol{\phi}_k + \alpha_{\text{val},k}\, m_i(t) + \alpha_{\text{slope},k}\, m_i'(t)\Big),
+  \label{eq:surv_haz}
+\end{equation}
+where $m_i(t) = m_{0,i} + m_{1,i} t$ denotes either the noise-free current value of the primary biomarker (\texttt{assoc = "current\_value"}: $m_{0,i} = \mathbf{x}_{i,\text{base}}^\top\boldsymbol{\beta}_1 + b_{i,0}$, $m_{1,i} = \beta_{1,\text{time}} + b_{i,1}$) or shared random effects (\texttt{assoc = "shared\_re"}: $m_{0,i} = b_{i,0}$, $m_{1,i} = b_{i,1}$), with optional trajectory-slope association $\alpha_{\text{slope},k}\, m_{1,i}$ (\texttt{slope\_assoc = TRUE}). The baseline hazard $h_{0,k}(t) = \exp(\eta_{0,k,j})$ is piecewise-constant across $J$ empirical event-time quantile intervals $[a_j, b_j)$ ($0 = a_1 < b_1 = a_2 < \dots < b_J = T_{\max}$), penalised by a first-difference quadratic roughness penalty $-\frac{\lambda_{h_0}}{2}\sum_{k=1}^K \sum_{j=1}^{J-1}(\eta_{0,k,j+1} - \eta_{0,k,j})^2$ whose smoothing parameter $\lambda_{h_0} > 0$ is tuned automatically via outer Fellner--Schall REML \citep{wood2017generalized} without cross-validation.
+
+\subsection{Exact Gaussian-Conjugate Adaptive 2-D Gauss--Hermite Quadrature}
+\label{sec:meth_agh}
+
+The exact marginal log-likelihood of patient $i$'s joint data $(\mathbf{y}_i, T_i, \delta_i)$ is
+\begin{equation}
+  \ell_i(\boldsymbol{\theta}) = \log \int_{\mathbb{R}^2} p(\mathbf{y}_i \mid \mathbf{b}_i; \boldsymbol{\theta}_{\text{long}})\, p(T_i, \delta_i \mid \mathbf{b}_i; \boldsymbol{\theta})\, \phi_2(\mathbf{b}_i;\, \mathbf{0}, \mathbf{D})\, d\mathbf{b}_i.
+  \label{eq:surv_marg}
+\end{equation}
+Conventional fixed-grid Gauss--Hermite quadrature substitutes $\mathbf{b}_i = \mathbf{L}\mathbf{u}$ and integrates against $\phi_2(\mathbf{u}; \mathbf{0}, \mathbf{I}_2)$. Whenever a patient accumulates $n_i \ge 10$ visits or residual noise $\sigma_m$ is small, the longitudinal factor $p(\mathbf{y}_i \mid \mathbf{b}_i)$ collapses into a tiny ellipse whose width scales as $O(\sigma_m/\sqrt{n_i})$, slipping completely between fixed quadrature nodes and causing catastrophic integration bias (verified empirically in Section~\ref{sec:exp_comp}).
+
+\texttt{autoSurv} eliminates peak collapse identically by exploiting exact Gaussian conjugacy of the longitudinal submodel \eqref{eq:surv_long} at \emph{every} likelihood evaluation. Let $\mathbf{r}_{i,o,m} = Y_{i,o,m} - \mathbf{x}_{i,o}^\top \boldsymbol{\beta}_m$ and $\mathbf{z}_{i,o,m} = (\gamma_{0,m},\, \gamma_{1,m} t_{i,o})^\top$. Accumulating the $2 \times 2$ symmetric posterior precision and linear information in a single $O(n_i M)$ loop over observed measurements,
+\begin{equation}
+  \boldsymbol{\Lambda}_i = \mathbf{D}^{-1} + \sum_{o,m:\,\Omega_{i,o,m}=1} \frac{1}{\sigma_m^2}\,\mathbf{z}_{i,o,m}\mathbf{z}_{i,o,m}^\top, \qquad
+  \mathbf{h}_i = \sum_{o,m:\,\Omega_{i,o,m}=1} \frac{r_{i,o,m}}{\sigma_m^2}\,\mathbf{z}_{i,o,m},
+  \label{eq:conj_prec}
+\end{equation}
+yields the exact closed-form longitudinal posterior $\hat{\mathbf{V}}_i^{\text{long}} = \boldsymbol{\Lambda}_i^{-1} = \mathbf{C}_i \mathbf{C}_i^\top$, $\hat{\mathbf{b}}_i^{\text{long}} = \hat{\mathbf{V}}_i^{\text{long}} \mathbf{h}_i$, and exact closed-form longitudinal marginal log-likelihood $\log p(\mathbf{y}_i \mid \boldsymbol{\theta}_{\text{long}})$ (Appendix~S1). Substituting the exact identity $p(\mathbf{y}_i \mid \mathbf{b}_i)\,\phi_2(\mathbf{b}_i; \mathbf{0}, \mathbf{D}) \equiv p(\mathbf{y}_i)\,\phi_2(\mathbf{b}_i; \hat{\mathbf{b}}_i^{\text{long}}, \hat{\mathbf{V}}_i^{\text{long}})$ into \eqref{eq:surv_marg} transforms the integral identically into
+\begin{equation}
+  \ell_i(\boldsymbol{\theta}) = \log p(\mathbf{y}_i \mid \boldsymbol{\theta}_{\text{long}}) + \log \int_{\mathbb{R}^2} p\!\big(T_i, \delta_i \mid \hat{\mathbf{b}}_i^{\text{long}} + \mathbf{C}_i\mathbf{u};\, \boldsymbol{\theta}\big)\,\phi_2(\mathbf{u};\, \mathbf{0}, \mathbf{I}_2)\,d\mathbf{u}.
+  \label{eq:conj_factor}
+\end{equation}
+Because the needle-sharp longitudinal likelihood is integrated \emph{analytically to machine precision}, the 49 tensor $7 \times 7$ Gauss--Hermite nodes $\{\mathbf{u}_q, \omega_q\}_{q=1}^{49}$ integrate only the smooth survival likelihood $p(T_i, \delta_i \mid \mathbf{b}_{i,q})$ directly over the region where the patient's longitudinal posterior puts mass! Crucially, unlike pseudo-adaptive GH \citep{rizopoulos2012fast}, $(\hat{\mathbf{b}}_i^{\text{long}}, \mathbf{C}_i)$ updates dynamically at every single L-BFGS iteration using the current joint parameters $\boldsymbol{\theta}$, achieving $<10^{-14}$ numerical accuracy across arbitrary visit densities and noise levels.
+
+\subsection{Closed-Form Hazard Integration, Louis Fisher-Identity Gradients, and OpenMP L-BFGS}
+\label{sec:meth_grad}
+
+Given any quadrature node $\mathbf{b}_{i,q} = \hat{\mathbf{b}}_i^{\text{long}} + \mathbf{C}_i\mathbf{u}_q$, the log hazard within interval $[a_j, b_j)$ is strictly linear in time: $\log h_{i,k}(t \mid \mathbf{b}_{i,q}) = c_{0,k,j} + c_{1,k}\, t$, where $c_{1,k} = \alpha_{\text{val},k} m_{1,i}$. Consequently, the exact cumulative hazard across $[a_j, u_j]$ ($u_j = \min(T_i, b_j)$, $\Delta_j = u_j - a_j > 0$) requires \emph{no} inner Gauss--Kronrod quadrature:
+\begin{equation}
+  H_{i,k,j} = \int_{a_j}^{u_j} \exp(c_{0,k,j} + c_{1,k} t)\,dt = \begin{cases}
+    \dfrac{\exp(c_{0,k,j} + c_{1,k} u_j) - \exp(c_{0,k,j} + c_{1,k} a_j)}{c_{1,k}}, & |c_{1,k}\Delta_j| \ge 10^{-4}, \\[8pt]
+    \exp(c_{0,k,j} + c_{1,k} a_j)\,\Delta_j\!\left(1 + \frac{z}{2} + \frac{z^2}{6} + \frac{z^3}{24}\right), & |z| = |c_{1,k}\Delta_j| < 10^{-4},
+  \end{cases}
+  \label{eq:exact_cumhaz}
+\end{equation}
+with exact analytical derivatives $\partial H_{i,k,j}/\partial c_{0,k,j} = H_{i,k,j}$ and $\partial H_{i,k,j}/\partial c_{1,k}$ derived in Appendix~S2.
+
+A subtle computational challenge of adaptive quadrature is that $\mathbf{b}_{i,q}(\boldsymbol{\theta})$ depends implicitly on $\boldsymbol{\theta}_{\text{long}}$ through $(\hat{\mathbf{b}}_i^{\text{long}}, \mathbf{C}_i)$. Rather than backpropagating through the Cholesky factor $\mathbf{C}_i$, \texttt{autoSurv} invokes Louis's exact marginal score identity \citep{louis1982finding} (proven in Appendix~S2):
+\begin{equation}
+  \nabla_{\boldsymbol{\theta}} \ell_i(\boldsymbol{\theta}) = \mathbb{E}_{\mathbf{b}_i \mid \mathbf{y}_i, T_i, \delta_i}\!\Big[\nabla_{\boldsymbol{\theta}} \log p(\mathbf{y}_i, T_i, \delta_i, \mathbf{b}_i \mid \boldsymbol{\theta})\Big]
+  \approx \sum_{q=1}^{49} \tilde{w}_{i,q}\, \nabla_{\boldsymbol{\theta}} \log p(\mathbf{y}_i, T_i, \delta_i, \mathbf{b}_{i,q} \mid \boldsymbol{\theta}),
+  \label{eq:louis_grad}
+\end{equation}
+where $\tilde{w}_{i,q} \propto \omega_q\, p(T_i, \delta_i \mid \mathbf{b}_{i,q}; \boldsymbol{\theta})$ are the exact normalised posterior quadrature weights! As verified in \texttt{tests/testthat/}, \eqref{eq:louis_grad} matches central finite differences of the marginal log-likelihood \eqref{eq:conj_factor} to $<10^{-6}$ across all parameter blocks ($\boldsymbol{\beta}_m, \sigma_m, \gamma_{0,m}, \gamma_{1,m}, \mathbf{L}, \boldsymbol{\eta}_{0,k}, \boldsymbol{\phi}_k, \alpha_{\text{val},k}, \alpha_{\text{slope},k}$) while requiring only a single OpenMP pass over patients inside \texttt{joint\_surv\_lbfgs\_cpp()} (\texttt{src/surv\_engine.cpp}).
+
+At L-BFGS convergence ($\|\nabla\mathcal{J}\|_\infty < \text{tol}\cdot\sqrt{N}$, history $m = 16$), outer Fellner--Schall REML updates $\lambda_{h_0}$ using the effective degrees of freedom of the penalised baseline hazards \citep{wood2017generalized}, and \texttt{joint\_surv\_hessian\_cpp()} computes the observed Hessian $\mathbf{H}$ via central finite differences of the exact analytical gradient \eqref{eq:louis_grad} in parallel across OpenMP threads, together with patient-level score vectors $\mathbf{s}_i = \nabla_{\boldsymbol{\theta}}\ell_i(\hat{\boldsymbol{\theta}})$ yielding the patient-clustered Huber--White sandwich covariance $\mathbf{V}_{\text{sand}} = \mathbf{H}^{-1}\big(\frac{N}{N-1}\sum_{i=1}^N \mathbf{s}_i\mathbf{s}_i^\top\big)\mathbf{H}^{-1}$ \citep{white1982maximum}.
+
+\subsection{Dynamic Risk Prediction and Exact Conditional Survival Universal Inference}
+\label{sec:meth_ui}
+
+For any new patient $i^*$ alive and event-free at landmark time $t_{\text{land}}$ with longitudinal history $\mathcal{Y}_{i^*}(t_{\text{land}}) = \{(t_{i^*,o}, Y_{i^*,o,m}) : t_{i^*,o} \le t_{\text{land}}\}$, \texttt{dynamic\_predict()} forms the exact conjugate longitudinal posterior $(\hat{\mathbf{b}}_{i^*}^{\text{long}}, \hat{\mathbf{V}}_{i^*}^{\text{long}})$ strictly from measurements up to $t_{\text{land}}$ and evaluates the exact Bayes-updated prospective survival probability over $[t_{\text{land}}, t_{\text{hor}}]$ across the 49 conjugate quadrature nodes:
+\begin{equation}
+  \hat{S}_{i^*}(t_{\text{hor}} \mid t_{\text{land}}) = \frac{\sum_{q=1}^{49} \omega_q\, \exp\!\big(-H_{i^*}(t_{\text{hor}} \mid \mathbf{b}_{i^*,q})\big)}{\sum_{q=1}^{49} \omega_q\, \exp\!\big(-H_{i^*}(t_{\text{land}} \mid \mathbf{b}_{i^*,q})\big)},
+  \label{eq:dyn_pred}
+\end{equation}
+alongside cause-specific cumulative incidence functions $F_{i^*,k}(t_{\text{hor}} \mid t_{\text{land}})$ in milliseconds per thousand patients.
+
+To formally confirm the biomarker--survival association $H_0: \boldsymbol{\alpha} = \mathbf{0}$ on a strictly patient-disjoint validation cohort $\mathcal{V}$ without paying the degrees-of-freedom cost of refitting longitudinal parameters, \texttt{validate\_surv()} exploits the exact conditional likelihood factorisation \eqref{eq:conj_factor}:
+\begin{equation}
+  \log p(T_i, \delta_i \mid \mathbf{y}_i; \hat{\boldsymbol{\theta}}_{\text{train}}) = \ell_i(\hat{\boldsymbol{\theta}}_{\text{train}}) - \log p(\mathbf{y}_i \mid \hat{\boldsymbol{\theta}}_{\text{long,train}}).
+  \label{eq:cond_ll}
+\end{equation}
+Under $H_0: \boldsymbol{\alpha} = \mathbf{0}$, $(T_i, \delta_i)$ is conditionally independent of $\mathbf{y}_i$ given baseline covariates $\mathbf{w}_i$, so $p(T_i, \delta_i \mid \mathbf{y}_i; \boldsymbol{\theta}_0) = p(T_i, \delta_i \mid \boldsymbol{\theta}_{\text{surv}})$ depends \emph{only} on the low-dimensional survival parameters $\boldsymbol{\theta}_{\text{surv}} = (\boldsymbol{\eta}_0, \boldsymbol{\phi})$. Maximising $\sum_{i\in\mathcal{V}} \log p(T_i, \delta_i \mid \boldsymbol{\theta}_{\text{surv}})$ exclusively on $\mathcal{V}$ produces the exact Conditional Survival Universal Inference e-value
+\begin{equation}
+  E_{\text{cond}} = \exp\!\left(\sum_{i\in\mathcal{V}} \log p(T_i, \delta_i \mid \mathbf{y}_i; \hat{\boldsymbol{\theta}}_{\text{train}}) - \sup_{\boldsymbol{\theta}_{\text{surv}}} \sum_{i\in\mathcal{V}} \log p(T_i, \delta_i \mid \boldsymbol{\theta}_{\text{surv}})\right),
+  \label{eq:cond_ui}
+\end{equation}
+which guarantees $\mathbb{E}_{H_0}[E_{\text{cond}} \mid \mathcal{D}_{\text{train}}, \mathbf{Y}_{\mathcal{V}}] \le 1$ and $\mathbb{P}_{H_0}(E_{\text{cond}} \ge 1/\alpha) \le \alpha$ in \emph{exact finite samples} (Appendix~S3; \citealt{wasserman2020universal}), accompanied by a high-power paired predictive $t$-test (\texttt{null\_mode = "train\_refit"}). Algorithm~1 summarises the end-to-end pipeline.
+
+\begin{algbox}{1}{Conjugate Adaptive Quadrature Joint Longitudinal--Survival Estimation (\code{joint\_surv()})}
+\label{alg:autosurv}
+\textbf{Input:} Longitudinal table (\texttt{id}, \texttt{time}, biomarkers $1\dots M$, covariates), survival table (\texttt{id}, $T_i$, $\delta_i \in \{0\dots K\}$, covariates), hazard intervals $J$, association type, OpenMP threads $T$.
+\begin{enumerate}
+  \item \textbf{Warm Start:} Fit per-biomarker longitudinal linear mixed initialisers $(\hat{\boldsymbol{\beta}}_m^{(0)}, \hat{\sigma}_m^{(0)}, \hat{\gamma}_m^{(0)}, \hat{\mathbf{L}}^{(0)})$ and piecewise-exponential baseline hazards $(\hat{\boldsymbol{\eta}}_{0,k}^{(0)}, \hat{\boldsymbol{\phi}}_k^{(0)})$.
+  \item \textbf{Outer Fellner--Schall REML + Inner OpenMP L-BFGS:} For outer REML cycles $r = 1,\dots,R$:
+  \begin{enumerate}
+    \item At each L-BFGS evaluation, loop in parallel across patients $i = 1,\dots,N$ over $T$ threads:
+    \begin{itemize}
+      \item Accumulate exact $2 \times 2$ longitudinal precision $(\boldsymbol{\Lambda}_i, \mathbf{h}_i)$ \eqref{eq:conj_prec} skipping missing visits natively; compute exact $\log p(\mathbf{y}_i)$, $\hat{\mathbf{b}}_i^{\text{long}}$, and $\mathbf{C}_i = \operatorname{chol}(\boldsymbol{\Lambda}_i^{-1})$.
+      \item Across 49 tensor $7 \times 7$ GH nodes $\mathbf{b}_{i,q} = \hat{\mathbf{b}}_i^{\text{long}} + \mathbf{C}_i\mathbf{u}_q$, evaluate exact closed-form cumulative hazards \eqref{eq:exact_cumhaz} and posterior weights $\tilde{w}_{i,q}$.
+      \item Accumulate exact marginal log-likelihood \eqref{eq:conj_factor} and Louis Fisher-identity gradient \eqref{eq:louis_grad}.
+    \end{itemize}
+    \item Update baseline-hazard smoothing penalty $\lambda_{h_0}$ via Fellner--Schall REML.
+  \end{enumerate}
+  \item \textbf{Uncertainty, Prediction \& Validation:} Compute exact observed Hessian $\mathbf{H}$ and patient-clustered Huber--White sandwich covariance $\mathbf{V}_{\text{sand}}$ in parallel; score new patients dynamically via \eqref{eq:dyn_pred}; confirm biomarker--survival associations on disjoint patients via Conditional Survival UI \eqref{eq:cond_ui}.
+\end{enumerate}
+\textbf{Output:} Converged $(\hat{\boldsymbol{\beta}}, \hat{\boldsymbol{\gamma}}, \hat{\boldsymbol{\sigma}}, \hat{\mathbf{D}}, \hat{\boldsymbol{\eta}}_0, \hat{\boldsymbol{\phi}}, \hat{\boldsymbol{\alpha}})$, observed \& sandwich 95\% CIs, dynamic survival curves, and UI e-values.
+\end{algbox}

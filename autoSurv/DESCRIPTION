@@ -1,0 +1,34 @@
+Package: autoSurv
+Type: Package
+Title: Fast Multivariate Joint Longitudinal-Survival and Competing-Risks Models
+Version: 0.2.0
+Date: 2026-12-29
+Authors@R: person("Tom", "Wenseleers", role = c("aut", "cre"),
+                  email = "tom.wenseleers@kuleuven.be")
+Description: Fast R/C++17 OpenMP framework for frequentist multivariate joint
+    longitudinal-survival and competing-risks modelling. Integrates out
+    correlated patient-specific random intercept and slope trajectories via
+    exact 2-D Gauss-Hermite quadrature paired with closed-form analytical
+    piecewise-exponential cumulative hazard integration, optimising the exact
+    marginalized log-likelihood to tight convergence via compiled C++17 OpenMP
+    L-BFGS with REML baseline-hazard smoothness penalties. Scales linearly in
+    the number of patients and longitudinal biomarkers (handling 10,000+ EHR
+    patients in seconds), delivering calibrated observed-Fisher and
+    patient-clustered Huber-White sandwich 95% confidence intervals, exact
+    posterior-averaged landmark dynamic survival predictions and time-dependent
+    AUROC, and patient-disjoint Universal Inference and paired validation.
+URL: https://tomwenseleers.github.io/autoSurv/,
+    https://github.com/tomwenseleers/autoSurv
+BugReports: https://github.com/tomwenseleers/autoSurv/issues
+License: GPL (>= 2)
+Encoding: UTF-8
+Depends: R (>= 4.1.0)
+Imports: Rcpp, stats
+LinkingTo: Rcpp
+Suggests: survival, ggplot2, emmeans, marginaleffects, insight,
+    generics, testthat (>= 3.0.0), knitr, rmarkdown, pkgdown
+VignetteBuilder: knitr
+SystemRequirements: C++17, OpenMP (optional)
+NeedsCompilation: yes
+Config/testthat/edition: 3
+Config/roxygen2/version: 8.1.2

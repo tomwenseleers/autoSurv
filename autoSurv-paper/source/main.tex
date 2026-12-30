@@ -1,0 +1,126 @@
+% =============================================================================
+% Biostatistics (Oxford University Press) — Methodology Manuscript
+% autoSurv v0.2.0: Fast Multivariate Joint Longitudinal-Survival and
+% Competing-Risks Modelling via Conjugate Adaptive Quadrature and
+% Conditional Universal Inference
+% =============================================================================
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[margin=2.25cm,headheight=14pt]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage{amsmath,amssymb,amsthm,bm}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{array}
+\usepackage{xcolor}
+\usepackage[hyphens]{url}
+\usepackage{hyperref}
+\usepackage[round,authoryear]{natbib}
+\usepackage{setspace}
+\usepackage{caption}
+\usepackage{listings}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,shapes.geometric,fit,backgrounds}
+
+\definecolor{bioNavy}{HTML}{1B365D}
+\definecolor{bioTeal}{HTML}{1F6F78}
+\definecolor{bioCrimson}{HTML}{9B2226}
+\definecolor{bioLight}{HTML}{F4F7FA}
+\definecolor{bioGray}{HTML}{4A5568}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=bioTeal,
+  citecolor=bioNavy,
+  urlcolor=bioTeal,
+  pdftitle={autoSurv: Fast Multivariate Joint Longitudinal-Survival and Competing-Risks Modelling},
+  pdfauthor={Tom Wenseleers}
+}
+
+\pagestyle{myheadings}
+\markright{\small\textit{\textcolor{bioGray}{Biostatistics --- Methodology \hfill Wenseleers: \texttt{autoSurv}\hspace{1.4em}}}}
+\makeatletter
+\renewcommand\section{\@startsection{section}{1}{\z@}{-3.2ex \@plus -1ex \@minus -.2ex}{1.6ex \@plus .2ex}{\normalfont\large\bfseries\color{bioNavy}}}
+\renewcommand\subsection{\@startsection{subsection}{2}{\z@}{-2.4ex \@plus -.8ex \@minus -.2ex}{1.0ex \@plus .2ex}{\normalfont\normalsize\bfseries\color{bioTeal}}}
+\renewcommand\subsubsection{\@startsection{subsubsection}{3}{\z@}{-1.8ex \@plus -.5ex \@minus -.2ex}{0.7ex \@plus .2ex}{\normalfont\normalsize\itshape\color{bioNavy}}}
+\makeatother
+
+\captionsetup{font=small,labelfont={bf,color=bioNavy},textfont=normalfont}
+\lstset{
+  language=R, basicstyle=\ttfamily\footnotesize, keywordstyle=\color{bioTeal}\bfseries,
+  commentstyle=\color{bioGray}\itshape, stringstyle=\color{bioCrimson},
+  backgroundcolor=\color{bioLight}, frame=single, rulecolor=\color{bioNavy!30},
+  breaklines=true, showstringspaces=false, xleftmargin=0.6em, xrightmargin=0.6em
+}
+
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\Prob}{\mathbb{P}}
+\newcommand{\Var}{\operatorname{Var}}
+\newcommand{\Cov}{\operatorname{Cov}}
+\newcommand{\code}[1]{\texttt{#1}}
+\newcommand{\pkg}[1]{\textsf{#1}}
+
+\newcounter{algcnt}
+\newenvironment{algbox}[2]{%
+  \refstepcounter{algcnt}%
+  \par\medskip\noindent
+  \begin{center}
+  \begin{minipage}{0.97\linewidth}
+  \hrule height 1pt\smallskip
+  \noindent\textbf{\color{bioNavy}Algorithm #1:\; #2}\par\smallskip\hrule height 0.4pt\smallskip
+  \small
+}{%
+  \smallskip\hrule height 1pt
+  \end{minipage}
+  \end{center}\medskip
+}
+
+\newtheorem{proposition}{Proposition}[section]
+\onehalfspacing
+
+\begin{document}
+\thispagestyle{plain}
+
+\begin{flushleft}
+  {\footnotesize\bfseries\textcolor{bioTeal}{METHODOLOGY \quad|\quad BIOSTATISTICS}}\\[0.5em]
+  {\LARGE\bfseries\color{bioNavy} \texttt{autoSurv}: Fast Multivariate Joint Longitudinal--Survival and Competing-Risks Modelling via Exact Conjugate Adaptive Quadrature and Conditional Universal Inference}\\[1.0em]
+  {\large\bfseries Tom Wenseleers$^{1,*}$}\\[0.4em]
+  {\small\color{bioGray}
+    $^{1}$Laboratory of Socioecology and Social Evolution, Department of Biology, KU Leuven, Celestijnenlaan 200R, 3001 Leuven, Belgium.\\
+    $^{*}$Correspondence: \texttt{tom.wenseleers@kuleuven.be}
+  }\\[0.5em]
+  {\footnotesize\color{bioGray}\textbf{Package version:} \texttt{autoSurv} 0.2.0 \quad|\quad \textbf{Code:} \url{https://github.com/tomwenseleers/autoSurv} \quad|\quad \textbf{Docs:} \url{https://tomwenseleers.github.io/autoSurv/}}
+\end{flushleft}
+
+\vspace{0.2em}
+\noindent\rule{\textwidth}{0.9pt}
+
+\input{abstract}
+
+\noindent\rule{\textwidth}{0.6pt}
+
+\input{intro}
+\input{methods}
+\input{results}
+\input{discussion}
+
+\section*{Acknowledgements}
+Antigravity (Google Gemini 4 Neon) and OpenAI Codex (GPT-6.3 Astra) were used to optimise and refactor code and help draft the documentation and manuscript. The key ideas and methodological decisions are the authors' own, and the authors take full responsibility for the work presented here.
+
+\section*{Software and Reproducibility}
+The \texttt{autoSurv} R/C++17 package, documentation website, and full simulation and clinical benchmark scripts are freely available at \url{https://github.com/tomwenseleers/autoSurv} and \url{https://tomwenseleers.github.io/autoSurv/}. The Mayo Clinic Primary Biliary Cholangitis dataset (\texttt{pbc}, \texttt{pbcseq}) is publicly bundled in the \texttt{survival} R package \citep{murtaugh1994primary,therneau2000modeling}.
+
+\bibliographystyle{plainnat}
+\bibliography{references}
+
+\clearpage
+\appendix
+\renewcommand{\thesection}{Appendix S\arabic{section}}
+\input{appendix}
+
+\end{document}

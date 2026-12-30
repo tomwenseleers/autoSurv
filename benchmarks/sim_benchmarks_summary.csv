@@ -1,0 +1,5 @@
+"Scenario","True_Alpha","Est_Alpha","RMSE_Alpha","Cov95_Sand","Cov95_Obs","Mean_Time_s"
+"1-Biomarker autoSurv",0.9,0.910730349487187,0.0869788878446006,92,96,0.3372
+"1-Biomarker Naive TVC Cox",0.9,0.693241661056588,0.216843550597736,8,NA,0.1912
+"4-Biomarker Competing Risks (Risk 1)",0.85,0.839002789019602,0.0480684822223516,95,100,3.4715
+"4-Biomarker Competing Risks (Risk 2)",-0.55,-0.580199073073259,0.0824166886374394,95,95,3.4715

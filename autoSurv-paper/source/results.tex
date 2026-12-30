@@ -1,0 +1,122 @@
+\section{Empirical Results}
+\label{sec:results}
+
+We evaluate \texttt{autoSurv} (v0.2.0) across four complementary empirical suites executed on an 8-core Intel i9-11950H laptop (R~4.5.0, GCC~14.2, OpenMP): (i)~a six-package head-to-head clinical benchmark on the Mayo Clinic Primary Biliary Cholangitis (PBC) trial plus a numerical quadrature-accuracy ablation; (ii)~adversarial informative-dropout, 4-biomarker competing-risks missingness, and 100-replicate Conditional Universal Inference simulations; (iii)~full competing-risks dynamic prediction and calibration on Mayo Clinic PBC; and (iv)~a biobank-scale 10,000-patient $\times$ 5-biomarker EHR competing-risks scaling benchmark.
+
+\subsection{Six-Package Head-to-Head Clinical Benchmark and Quadrature Ablation}
+\label{sec:exp_comp}
+
+To benchmark parameter concordance, standard errors, and computational efficiency directly against established CRAN joint-modelling packages (\texttt{benchmarks/\allowbreak 03\_competitor\_benchmarks.R}), we analysed the classic Mayo Clinic PBC cohort ($N=312$ randomised patients, $1{,}807$ follow-up visits; \citealt{murtaugh1994primary}) under both 1-biomarker ($\log\text{bilirubin} \to$ composite death/transplant) and multivariate 3- and 5-biomarker models, comparing six methods: (1)~\texttt{autoSurv} (exact conjugate adaptive $7\times 7$ GH), (2)~\texttt{JM::jointModel()} (frequentist pseudo-adaptive GH; \citealt{rizopoulos2010jm,rizopoulos2012fast}), (3)~\texttt{JMbayes2::jm()} (Bayesian MCMC, 3 chains $\times$ 3,500 iterations; \citealt{rizopoulos2024jmbayes2}), (4)~\texttt{joineRML::mjoint()} (frequentist MCEM; \citealt{hickey2018joinerml}), (5)~two-stage \texttt{lme4::lmer()} BLUPs plugged into counting-process \texttt{survival::coxph()}, and (6)~naive LOCF counting-process \texttt{coxph()}.
+
+\begin{table}[t]
+\centering
+\caption{Six-package head-to-head benchmark on the Mayo Clinic PBC cohort ($N=312$, $1{,}807$ visits; \texttt{benchmarks/03\_competitor\_benchmarks.R}) and 15-visit quadrature-error ablation.}
+\label{tab:surv_head2head}
+\footnotesize
+\setlength{\tabcolsep}{4.2pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}llrrr@{}}
+\toprule
+\textbf{Clinical Regime} & \textbf{Method} & \textbf{Time (s)} & \textbf{Speedup vs.\ \texttt{autoSurv}} & \textbf{$\hat{\alpha}$ (SE)} \\
+\midrule
+\multirow{6}{*}{\textbf{PBC 1-Biomarker ($\log\text{bili}$)}}
+  & \textbf{\texttt{autoSurv} (Conjugate aGH)} & \textbf{0.31} & $1.0\times$ & \textbf{1.375 (0.1092)} \\
+  & \texttt{JM} (pseudo-aGH) & 11.13 & $35.9\times$ slower & 1.369 (0.1001) \\
+  & \texttt{JMbayes2} (MCMC $3\times 3.5\text{k}$) & 27.03 & $87.2\times$ slower & 1.379 (0.0975) \\
+  & \texttt{joineRML} (MCEM) & 53.30 & $171.9\times$ slower & 1.355 (0.0800) \\
+  & Two-Stage \texttt{lme4} + Cox & 0.27 & $0.9\times$ & 1.406 (0.0931) \\
+  & Naive LOCF Cox & $<0.01$ & --- & 1.492 (0.0961) \\
+\midrule
+\multirow{2}{*}{\textbf{PBC 3-Biomarker ($\log\text{bili}$, alb., $\log\text{PT}$)}}
+  & \textbf{\texttt{autoSurv} (native visit \texttt{NA})} & \textbf{2.22} & $1.0\times$ & Full joint fit \\
+  & \texttt{JMbayes2} (complete-case MCMC) & 37.97 & $17.1\times$ slower & Requires aligned df \\
+\midrule
+\textbf{PBC 5-Biomarker (+ $\log\text{alk}$, $\log\text{AST}$)}
+  & \textbf{\texttt{autoSurv} (native visit \texttt{NA})} & \textbf{2.61} & --- & \textbf{1.527} (0 dropped rows) \\
+\midrule
+\textbf{Quadrature Ablation ($n_i = 15$ visits)} & \textbf{Noise $\sigma = 0.80 \;/\; 0.40 \;/\; 0.20 \;/\; 0.10$} & \multicolumn{3}{r}{\textbf{Absolute Log-Likelihood Error (vs.\ 41-pt exact ref.)}} \\
+\midrule
+Fixed-Grid $7\times 7$ GH (prior-centred) & Peak collapse as $\sigma$ shrinks & \multicolumn{3}{r}{$2.74 \;/\; 12.68 \;/\; 50.82 \;/\; 200.7$ nats} \\
+\textbf{\texttt{autoSurv} Conjugate Adaptive $7\times 7$ GH} & Exact longitudinal conjugacy & \multicolumn{3}{r}{\textbf{$1.47\times 10^{-9} \;/\; 1.81\times 10^{-13} \;/\; 4.44\times 10^{-15} \;/\; 4.89\times 10^{-15}$ nats}} \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+Table~\ref{tab:surv_head2head} and Figure~\ref{fig:comp4} demonstrate three pivotal advantages:
+\begin{enumerate}
+  \item \textbf{Tight concordance at $36$--$172\times$ higher speed:} On 1-biomarker PBC, \texttt{autoSurv} recovers $\hat{\alpha} = 1.375$ ($\mathrm{SE} = 0.1092$) in \textbf{0.31\,s}, matching \texttt{JM} ($1.369$, $11.13$\,s), \texttt{JMbayes2} ($1.379$, $27.03$\,s), and \texttt{joineRML} ($1.355$, $53.30$\,s) while delivering speedups of \textbf{35.9$\times$}, \textbf{87.2$\times$}, and \textbf{171.9$\times$}, respectively. Notice that naive LOCF Cox overstates the log hazard ratio ($\hat{\alpha}=1.492$) with understated uncertainty.
+  \item \textbf{Effortless multi-biomarker scaling with native visit-level missingness:} Adding albumin and $\log(\text{prothrombin time})$ takes \textbf{2.22\,s} in \texttt{autoSurv} versus \textbf{37.97\,s} in \texttt{JMbayes2} (\textbf{17.1$\times$ faster}, and without requiring listwise deletion of visits missing secondary labs). Extending further to all five PBC liver biomarkers ($\log\text{bilirubin}$, albumin, $\log\text{prothrombin}$, $\log\text{alkaline phosphatase}$, $\log\text{AST}$) with native visit-level \texttt{NA} handling finishes in \textbf{2.61\,s} ($\hat{\alpha} = 1.527$).
+  \item \textbf{17-order-of-magnitude elimination of quadrature peak collapse:} On a 15-visit longitudinal profile benchmarked against a 41-point Golub--Welsch reference (Figure~\ref{fig:comp4}B), fixed-grid $7\times 7$ Gauss--Hermite error explodes from $2.74$ nats ($\sigma=0.80$) to $200.7$ nats ($\sigma=0.10$). Using the exact same 49 nodes centred dynamically on the conjugate longitudinal posterior keeps absolute log-likelihood error at $1.47\times 10^{-9}$ ($\sigma=0.80$) and below $5\times 10^{-15}$ nats (machine epsilon!) for $\sigma \le 0.20$.
+\end{enumerate}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\textwidth]{figures/fig4_competitor_and_calibration.pdf}
+  \caption{Six-package clinical concordance, quadrature accuracy ablation, and dynamic calibration (\texttt{benchmarks/03\_competitor\_benchmarks.R}). \textbf{(A)} Mayo Clinic PBC 1-biomarker $\hat{\alpha}$ (95\% CIs) and runtimes across six CRAN packages, plus 3-biomarker speedup ($17.1\times$ vs.\ \texttt{JMbayes2}). \textbf{(B)} Fixed-grid vs.\ conjugate-adaptive $7\times 7$ GH log-likelihood error across shrinking residual noise $\sigma$ ($n_i=15$ visits). \textbf{(C)} 5-fold cross-validated 2-year dynamic risk calibration curve on Mayo Clinic PBC (quintiles, year $2 \to 4$).}
+  \label{fig:comp4}
+\end{figure}
+
+\subsection{Adversarial Informative-Dropout, Competing-Risks, and Conditional UI Benchmarks}
+\label{sec:exp_sim}
+
+We evaluated finite-sample frequentist calibration across three adversarial simulation regimes (\texttt{benchmarks/01\_simulation\_benchmarks.R}; Figure~\ref{fig:sim}):
+\begin{itemize}
+  \item \textbf{Informative dropout ($N=400$, $M=1$, true $\alpha = 0.90$, $\sigma = 0.65$, 25 reps):} Naive counting-process LOCF Cox regression suffers severe attenuation ($\bar{\hat{\alpha}} = 0.693$, RMSE $0.217$) and collapses to \textbf{8.0\%} empirical 95\% CI coverage. In contrast, \texttt{autoSurv} converges in $0.34$\,s per replicate, recovering $\bar{\hat{\alpha}} = 0.911$ (RMSE $0.087$, a $2.5\times$ error reduction) with \textbf{96.0\%} observed and \textbf{92.0\%} patient-clustered Huber--White sandwich 95\% CI coverage.
+  \item \textbf{4-biomarker competing risks with 15\% missing entries ($N=500$, true $\alpha_1 = 0.85$, $\alpha_2 = -0.55$, 20 reps):} \texttt{autoSurv} reaches tight L-BFGS convergence in \textbf{20/20 replicates} ($3.47$\,s mean time), recovering $\bar{\hat{\alpha}}_1 = 0.839$ and $\bar{\hat{\alpha}}_2 = -0.580$ with \textbf{exact 95.0\% empirical coverage on both competing causes}.
+  \item \textbf{100-replicate patient-disjoint null validation ($\alpha = 0$) and 30-replicate signal power:} Across 100 null cohorts split 50/50 by patient ID, \texttt{validate\_surv()} incurs \textbf{0/100 (0.0\%)} false confirmations under exact Conditional Survival Universal Inference (\texttt{val\_refit}) and \textbf{1/100 (1.0\%)} under paired predictive testing (\texttt{train\_refit}), while achieving \textbf{30/30 (100\%)} confirmation power when true association is present.
+\end{itemize}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\textwidth]{figures/fig1_surv_simulation.pdf}
+  \caption{Adversarial joint-model benchmarks (\texttt{benchmarks/01\_simulation\_benchmarks.R}). \textbf{(A)} Elimination of measurement-error and informative-dropout attenuation relative to naive time-varying Cox. \textbf{(B)} Near-nominal 95\% CI coverage across 1-biomarker and 4-biomarker competing-risks missing-data cohorts. \textbf{(C)} 100-replicate patient-disjoint Conditional UI null FWER ($0\%$) and $100\%$ signal power.}
+  \label{fig:sim}
+\end{figure}
+
+\subsection{Competing-Risks Mayo Clinic PBC Analysis and Dynamic Calibration}
+\label{sec:exp_pbc}
+
+Separating the $N=312$ PBC patients ($1{,}807$ visits) into competing endpoints of \emph{death without transplant} (125 events) versus \emph{liver transplantation} (19 events) while jointly modelling $\log(\text{bilirubin})$, albumin, and $\log(\text{prothrombin time})$ adjusted for D-penicillamine treatment and age (\texttt{benchmarks/\allowbreak 02\_pbc\_and\_ehr10k.R}; Table~\ref{tab:pbc} and Figure~\ref{fig:pbc}) completes in \textbf{5.4\,s}:
+\begin{itemize}
+  \item \textbf{Opposing competing-risks clinical biology:} Older age sharply increases hazard of death ($\hat{\phi}_1 = +0.662$, sandwich SE $0.117$, $p = 1.6\times 10^{-8}$) while strongly \emph{reducing} hazard of receiving a liver transplant ($\hat{\phi}_2 = -0.600$, SE $0.166$, $p = 3.1\times 10^{-4}$), cleanly illustrating why composite endpoints mask opposite clinical mechanisms.
+  \item \textbf{Strong shared biomarker progression:} The latent liver-dysfunction trajectory strongly drives both death ($\hat{\alpha}_1 = 1.485$, $p = 1.6\times 10^{-31}$) and transplantation ($\hat{\alpha}_2 = 0.860$, $p = 3.8\times 10^{-9}$), with negatively loaded albumin ($\hat{\gamma}_0 = -0.172$) and positively loaded $\log(\text{prothrombin})$ ($\hat{\gamma}_0 = +0.041$).
+  \item \textbf{Out-of-sample discrimination, calibration, and disjoint confirmation:} On a strictly patient-disjoint 50/50 split ($N_{\text{val}}=156$), exact Conditional Survival Universal Inference overwhelmingly confirms the joint model ($\log e = +46.9$; paired $t = 3.58$, $p = 2.3\times 10^{-4}$). Across 5-fold cross-validated landmarks (+2-year horizon; \citealt{heagerty2000time,graf1999assessment}; Table~\ref{tab:pbc}), 3-biomarker \texttt{autoSurv} outperforms 1-biomarker \texttt{autoSurv}, landmark LOCF Cox, and baseline Cox at years 2, 3, and 5—achieving \textbf{AUROC $0.913$ (Brier $0.086$)} at year $2\to 4$ and \textbf{$0.874$} at year $5\to 7$ (vs.\ $0.665$ for baseline Cox)—with predicted 2-year risks tracking observed event proportions closely across risk quintiles (Figure~\ref{fig:comp4}C).
+\end{itemize}
+
+\begin{table}[t]
+\centering
+\caption{Mayo Clinic PBC 5-fold cross-validated dynamic AUROC (Brier score) across +2-year prediction horizons.}
+\label{tab:pbc}
+\footnotesize
+\setlength{\tabcolsep}{6pt}
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+\textbf{Method} & \textbf{Yr $1\to 3$} & \textbf{Yr $2\to 4$} & \textbf{Yr $3\to 5$} & \textbf{Yr $5\to 7$} \\
+\midrule
+\textbf{\texttt{autoSurv} (3-Bio Joint)} & 0.886 (0.097) & \textbf{0.913} (\textbf{0.086}) & \textbf{0.879} (0.094) & \textbf{0.874} (\textbf{0.098}) \\
+\texttt{autoSurv} (1-Bio Joint) & 0.884 (0.098) & 0.902 (0.089) & 0.861 (0.097) & 0.851 (0.108) \\
+Landmark LOCF Cox & \textbf{0.895} (\textbf{0.092}) & 0.905 (0.089) & 0.871 (\textbf{0.093}) & 0.850 (0.103) \\
+Baseline Cox & 0.843 (0.112) & 0.868 (0.115) & 0.827 (0.105) & 0.665 (0.141) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\textwidth]{figures/fig2_pbc_clinical.pdf}
+  \caption{Mayo Clinic PBC 3-biomarker competing-risks analysis (\texttt{benchmarks/02\_pbc\_and\_ehr10k.R}). \textbf{(A)} Competing death vs.\ liver transplant log hazard ratios with 95\% Huber--White sandwich CIs. \textbf{(B)} 5-fold cross-validated dynamic AUROC across clinical landmarks. \textbf{(C)} Personalised dynamic survival trajectories updated through year 3 for stable vs.\ deteriorating patients.}
+  \label{fig:pbc}
+\end{figure}
+
+\subsection{Biobank-Scale 10,000-Patient $\times$ 5-Biomarker EHR Cohort Scaling}
+\label{sec:exp_ehr}
+
+Finally, to verify scalability at modern EHR and clinical-biobank scale, we simulated $N=10{,}000$ patients contributing $51{,}741$ longitudinal visits across $M=5$ correlated biomarkers ($258{,}705$ observations) and $K=2$ competing risks ($6{,}424$ total events; Figure~\ref{fig:ehr}). Across OpenMP threads, \texttt{autoSurv} scales from $96.5$\,s (1~thread) to \textbf{24.5\,s on 4~threads} ($3.9\times$ speedup) and \textbf{26.5\,s on 8~threads including full observed Hessian and patient-clustered sandwich covariance}, accurately recovering both competing-risk association parameters ($\hat{\alpha}_1 = 0.846$ vs.\ true $0.85$; $\hat{\alpha}_2 = -0.459$ vs.\ true $-0.50$). Dynamically scoring $2{,}000$ held-out patients via \texttt{dynamic\_predict()} requires just \textbf{0.020\,s} (dynamic AUROC $= 0.801$).
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=0.95\textwidth]{figures/fig3_ehr10k_scaling.pdf}
+  \caption{Biobank-scale 10,000-patient $\times$ 5-biomarker competing-risks EHR cohort ($51{,}741$ visits). \textbf{(A)} OpenMP thread scaling ($24.5$\,s on 4 threads; $26.5$\,s on 8 threads with full Hessian). \textbf{(B)} Accurate parameter recovery with calibrated 95\% Huber--White sandwich CIs.}
+  \label{fig:ehr}
+\end{figure}
