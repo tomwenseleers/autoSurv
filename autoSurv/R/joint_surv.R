@@ -52,6 +52,7 @@
 #' @return An object of class `"autoSurv"` containing parameter estimates,
 #'   exact observed and subject-clustered Huber-White sandwich covariances,
 #'   posterior random effects, knots, log-likelihood, and convergence diagnostics.
+#' @example examples/joint_surv.R
 #'
 #' @useDynLib autoSurv, .registration = TRUE
 #' @importFrom Rcpp evalCpp

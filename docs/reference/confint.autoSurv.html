@@ -96,6 +96,50 @@ fixed effects.</p></dd>
   `upper`, `z`, and `p_value`.</p>
     </div>
 
+    <div class="section level2">
+    <h2 id="ref-examples">Examples<a class="anchor" aria-label="anchor" href="#ref-examples"></a></h2>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="co"># Compare subject-clustered Huber-White sandwich vs. exact observed Hessian</span></span></span>
+<span class="r-in"><span><span class="co"># 95% CIs for a clinical joint longitudinal-survival model</span></span></span>
+<span class="r-in"><span><span class="va">sim</span> <span class="op">&lt;-</span> <span class="fu"><a href="sim_joint_surv.html">sim_joint_surv</a></span><span class="op">(</span></span></span>
+<span class="r-in"><span>  N <span class="op">=</span> <span class="fl">160L</span>, M <span class="op">=</span> <span class="fl">1L</span>, K_risk <span class="op">=</span> <span class="fl">1L</span>, alpha_val <span class="op">=</span> <span class="fl">0.85</span>, phi <span class="op">=</span> <span class="op">-</span><span class="fl">0.55</span>, seed <span class="op">=</span> <span class="fl">52L</span></span></span>
+<span class="r-in"><span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="joint_surv.html">joint_surv</a></span><span class="op">(</span></span></span>
+<span class="r-in"><span>  long_data <span class="op">=</span> <span class="va">sim</span><span class="op">$</span><span class="va">long_data</span>, surv_data <span class="op">=</span> <span class="va">sim</span><span class="op">$</span><span class="va">surv_data</span>,</span></span>
+<span class="r-in"><span>  biomarkers <span class="op">=</span> <span class="st">"y1"</span>, long_covariates <span class="op">=</span> <span class="st">"trt"</span>,</span></span>
+<span class="r-in"><span>  surv_covariates <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"trt"</span>, <span class="st">"x_cont"</span><span class="op">)</span>,</span></span>
+<span class="r-in"><span>  n_intervals <span class="op">=</span> <span class="fl">4L</span>, ncores <span class="op">=</span> <span class="fl">1L</span></span></span>
+<span class="r-in"><span><span class="op">)</span></span></span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span><span class="co"># 1. Subset survival hazard ratios &amp; biomarker association via regex patterns</span></span></span>
+<span class="r-in"><span><span class="va">ci_sand</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/confint.html" class="external-link">confint</a></span><span class="op">(</span><span class="va">fit</span>, parm <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"^surv:"</span>, <span class="st">"^alpha_"</span><span class="op">)</span>, se_type <span class="op">=</span> <span class="st">"sandwich"</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="va">ci_obs</span>  <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/confint.html" class="external-link">confint</a></span><span class="op">(</span><span class="va">fit</span>, parm <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"^surv:"</span>, <span class="st">"^alpha_"</span><span class="op">)</span>, se_type <span class="op">=</span> <span class="st">"observed"</span><span class="op">)</span></span></span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span></span></span>
+<span class="r-in"><span>  term <span class="op">=</span> <span class="va">ci_sand</span><span class="op">$</span><span class="va">term</span>,</span></span>
+<span class="r-in"><span>  log_HR <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="va">ci_sand</span><span class="op">$</span><span class="va">estimate</span>, <span class="fl">3</span><span class="op">)</span>,</span></span>
+<span class="r-in"><span>  HR <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">exp</a></span><span class="op">(</span><span class="va">ci_sand</span><span class="op">$</span><span class="va">estimate</span><span class="op">)</span>, <span class="fl">3</span><span class="op">)</span>,</span></span>
+<span class="r-in"><span>  se_sand <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="va">ci_sand</span><span class="op">$</span><span class="va">se</span>, <span class="fl">3</span><span class="op">)</span>,</span></span>
+<span class="r-in"><span>  se_obs <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="va">ci_obs</span><span class="op">$</span><span class="va">se</span>, <span class="fl">3</span><span class="op">)</span>,</span></span>
+<span class="r-in"><span>  ci95_lo <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="va">ci_sand</span><span class="op">$</span><span class="va">lower</span>, <span class="fl">3</span><span class="op">)</span>,</span></span>
+<span class="r-in"><span>  ci95_hi <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="va">ci_sand</span><span class="op">$</span><span class="va">upper</span>, <span class="fl">3</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>                term log_HR    HR se_sand se_obs ci95_lo ci95_hi</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1    surv:risk1:trt -0.554 0.574   0.206  0.210  -0.958  -0.151</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2 surv:risk1:x_cont  0.100 1.105   0.083  0.086  -0.062   0.261</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3   alpha_val:risk1  0.746 2.108   0.093  0.086   0.564   0.928</span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span><span class="co"># 2. Longitudinal biomarker trajectory fixed-effect CIs</span></span></span>
+<span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/stats/confint.html" class="external-link">confint</a></span><span class="op">(</span><span class="va">fit</span>, parm <span class="op">=</span> <span class="st">"^long:"</span>, level <span class="op">=</span> <span class="fl">0.95</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>                  term   estimate        se      lower      upper         z</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1 long:y1:(Intercept)  0.4431825 0.0687285  0.3084771  0.5778879  6.448308</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2        long:y1:time  0.2888532 0.0429470  0.2046787  0.3730278  6.725807</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3         long:y1:trt -0.5656019 0.1331221 -0.8265165 -0.3046872 -4.248744</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>        p_value</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1 1.131060e-10</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2 1.746222e-11</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3 2.149727e-05</span>
+</code></pre></div>
+    </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
     </nav></aside></div>
 

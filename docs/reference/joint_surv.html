@@ -197,6 +197,62 @@ sandwich covariance matrix (default `TRUE`).</p></dd>
   posterior random effects, knots, log-likelihood, and convergence diagnostics.</p>
     </div>
 
+    <div class="section level2">
+    <h2 id="ref-examples">Examples<a class="anchor" aria-label="anchor" href="#ref-examples"></a></h2>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="co"># 1. Single-biomarker oncology/hepatology trial: serial log-biomarker (e.g., log-PSA</span></span></span>
+<span class="r-in"><span><span class="co">#    or log-bilirubin) jointly modelled with time-to-progression under REML hazard smoothing</span></span></span>
+<span class="r-in"><span><span class="va">sim1</span> <span class="op">&lt;-</span> <span class="fu"><a href="sim_joint_surv.html">sim_joint_surv</a></span><span class="op">(</span></span></span>
+<span class="r-in"><span>  N <span class="op">=</span> <span class="fl">150L</span>, M <span class="op">=</span> <span class="fl">1L</span>, K_risk <span class="op">=</span> <span class="fl">1L</span>, alpha_val <span class="op">=</span> <span class="fl">0.85</span>, phi <span class="op">=</span> <span class="op">-</span><span class="fl">0.55</span>, seed <span class="op">=</span> <span class="fl">21L</span></span></span>
+<span class="r-in"><span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">sim1</span><span class="op">$</span><span class="va">long_data</span><span class="op">)</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">sim1</span><span class="op">$</span><span class="va">long_data</span><span class="op">)</span> <span class="op">==</span> <span class="st">"y1"</span><span class="op">]</span> <span class="op">&lt;-</span> <span class="st">"log_bili"</span></span></span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span><span class="va">fit1</span> <span class="op">&lt;-</span> <span class="fu">joint_surv</span><span class="op">(</span></span></span>
+<span class="r-in"><span>  long_data <span class="op">=</span> <span class="va">sim1</span><span class="op">$</span><span class="va">long_data</span>, surv_data <span class="op">=</span> <span class="va">sim1</span><span class="op">$</span><span class="va">surv_data</span>,</span></span>
+<span class="r-in"><span>  id <span class="op">=</span> <span class="st">"id"</span>, time <span class="op">=</span> <span class="st">"time"</span>, biomarkers <span class="op">=</span> <span class="st">"log_bili"</span>,</span></span>
+<span class="r-in"><span>  time_surv <span class="op">=</span> <span class="st">"T_surv"</span>, status <span class="op">=</span> <span class="st">"status"</span>,</span></span>
+<span class="r-in"><span>  long_covariates <span class="op">=</span> <span class="st">"trt"</span>, surv_covariates <span class="op">=</span> <span class="st">"trt"</span>,</span></span>
+<span class="r-in"><span>  association <span class="op">=</span> <span class="st">"current_value"</span>, n_intervals <span class="op">=</span> <span class="fl">4L</span>, lam_h0 <span class="op">=</span> <span class="st">"reml"</span>, ncores <span class="op">=</span> <span class="fl">1L</span></span></span>
+<span class="r-in"><span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary</a></span><span class="op">(</span><span class="va">fit1</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> autoSurv Joint Longitudinal-Survival Model (N = 150 subjects, 783 visits)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   Biomarkers (M = 1): log_bili | Competing risks (K = 1) | Association: current_value</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   Log-likelihood: -1075.06 | lam_h0: 12.753 | Converged: TRUE (10 iters, 0.330 s)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   Survival associations (alpha):</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>     Risk 1: alpha_val = 1.1978</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Key parameter estimates (sandwich SEs):</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>                       term estimate      se   lower   upper   p_value</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  long:log_bili:(Intercept)   0.5328 0.07660  0.3826  0.6829 3.533e-12</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>         long:log_bili:time   0.2435 0.04893  0.1476  0.3394 6.496e-07</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>          long:log_bili:trt  -0.4433 0.15289 -0.7430 -0.1437 3.737e-03</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>             surv:risk1:trt  -0.1915 0.21121 -0.6055  0.2224 3.645e-01</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>            alpha_val:risk1   1.1978 0.12884  0.9452  1.4503 1.450e-20</span>
+<span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="va">fit1</span><span class="op">$</span><span class="va">D_ranef</span>, <span class="fl">3</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>       b0    b1</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> b0 0.735 0.101</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> b1 0.101 0.191</span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span><span class="co"># 2. Multi-biomarker competing-risks joint model with intermittent lab missingness</span></span></span>
+<span class="r-in"><span><span class="co">#    (Risk 1: disease progression; Risk 2: competing transplant / non-cancer mortality)</span></span></span>
+<span class="r-in"><span><span class="va">sim2</span> <span class="op">&lt;-</span> <span class="fu"><a href="sim_joint_surv.html">sim_joint_surv</a></span><span class="op">(</span></span></span>
+<span class="r-in"><span>  N <span class="op">=</span> <span class="fl">160L</span>, M <span class="op">=</span> <span class="fl">2L</span>, K_risk <span class="op">=</span> <span class="fl">2L</span>, alpha_val <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0.85</span>, <span class="op">-</span><span class="fl">0.55</span><span class="op">)</span>,</span></span>
+<span class="r-in"><span>  phi <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="op">-</span><span class="fl">0.45</span>, <span class="fl">0.25</span><span class="op">)</span>, missing_prob <span class="op">=</span> <span class="fl">0.10</span>, seed <span class="op">=</span> <span class="fl">31L</span></span></span>
+<span class="r-in"><span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="va">fit2</span> <span class="op">&lt;-</span> <span class="fu">joint_surv</span><span class="op">(</span></span></span>
+<span class="r-in"><span>  long_data <span class="op">=</span> <span class="va">sim2</span><span class="op">$</span><span class="va">long_data</span>, surv_data <span class="op">=</span> <span class="va">sim2</span><span class="op">$</span><span class="va">surv_data</span>,</span></span>
+<span class="r-in"><span>  biomarkers <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"y1"</span>, <span class="st">"y2"</span><span class="op">)</span>,</span></span>
+<span class="r-in"><span>  long_covariates <span class="op">=</span> <span class="st">"trt"</span>, surv_covariates <span class="op">=</span> <span class="st">"trt"</span>,</span></span>
+<span class="r-in"><span>  n_intervals <span class="op">=</span> <span class="fl">4L</span>, ncores <span class="op">=</span> <span class="fl">1L</span></span></span>
+<span class="r-in"><span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="va">fit2</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> autoSurv Joint Longitudinal-Survival Model (N = 160 subjects, 898 visits)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   Biomarkers (M = 2): y1, y2 | Competing risks (K = 2) | Association: current_value</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   Log-likelihood: -1783.14 | lam_h0: 12.843 | Converged: TRUE (27 iters, 1.270 s)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   Survival associations (alpha):</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>     Risk 1: alpha_val = 0.8925</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>     Risk 2: alpha_val = -0.3410</span>
+</code></pre></div>
+    </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
     </nav></aside></div>
 

@@ -52,6 +52,7 @@ summary.autoSurv <- function(object, se_type = c("sandwich", "observed"), ...) {
 #' @param ... Unused.
 #'
 #' @return A `ggplot` object (requires `ggplot2`).
+#' @example examples/plot.autoSurv.R
 #' @export
 plot.autoSurv <- function(x, type = c("forest", "hazard"),
                           se_type = c("sandwich", "observed"), ...) {

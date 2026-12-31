@@ -26,6 +26,7 @@
 #' @param seed Optional integer random seed.
 #'
 #' @return A list with `long_data`, `surv_data`, `truth`, and `b_true`.
+#' @example examples/sim_joint_surv.R
 #' @export
 sim_joint_surv <- function(N = 400L, M = 1L, K_risk = 1L,
                            alpha_val = NULL, phi = NULL,

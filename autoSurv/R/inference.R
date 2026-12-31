@@ -16,6 +16,7 @@
 #'
 #' @return A `data.frame` with columns `term`, `estimate`, `se`, `lower`,
 #'   `upper`, `z`, and `p_value`.
+#' @example examples/confint.autoSurv.R
 #' @export
 confint.autoSurv <- function(object, parm = NULL, level = 0.95,
                              se_type = c("sandwich", "observed"), ...) {
@@ -68,6 +69,7 @@ confint.autoSurv <- function(object, parm = NULL, level = 0.95,
 #'
 #' @return A `data.frame` with columns `id`, `t_land`, `t_hor`, `surv_prob`, and
 #'   `risk_prob` (`1 - surv_prob`).
+#' @example examples/dynamic_predict.R
 #' @export
 dynamic_predict <- function(object, long_data, surv_data, t_land, t_hor, ncores = 1L) {
   m <- object$meta
@@ -119,6 +121,7 @@ dynamic_predict <- function(object, long_data, surv_data, t_land, t_hor, ncores 
 #' @param t_hor Horizon time.
 #'
 #' @return A list with `auc`, `brier`, `n_cases`, and `n_controls`.
+#' @example examples/time_auc.R
 #' @export
 time_auc <- function(risk_prob, T_surv, status, t_land, t_hor) {
   at_risk <- T_surv > t_land
@@ -155,6 +158,7 @@ time_auc <- function(risk_prob, T_surv, status, t_land, t_hor) {
 #'
 #' @return A list with `train` (`list(long, surv)`), `val` (`list(long, surv)`),
 #'   `train_ids`, and `val_ids`.
+#' @example examples/split_surv_data.R
 #' @export
 split_surv_data <- function(long_data, surv_data, id = "id", status = "status",
                             prop_train = 0.5, seed = NULL) {
@@ -215,6 +219,7 @@ split_surv_data <- function(long_data, surv_data, id = "id", status = "status",
 #'
 #' @return A list with `null_mode`, `log_e`, `e_value`, `p_value`, `confirmed`,
 #'   `mean_delta_ll`, `n_val`, and `delta_ll`.
+#' @example examples/validate_surv.R
 #' @export
 validate_surv <- function(fit_train, val_long, val_surv,
                           train_long = NULL, train_surv = NULL,

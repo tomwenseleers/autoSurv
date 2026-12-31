@@ -1,0 +1,9 @@
+^examples$
+^_pkgdown\.yml$
+^pkgdown$
+^docs$
+^README\.Rmd$
+^README\.md$
+^\.github$
+^.*\.Rproj$
+^\.Rproj\.user$

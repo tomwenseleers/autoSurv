@@ -145,6 +145,38 @@ and slope `(b0, b1)`.</p></dd>
     <p>A list with `long_data`, `surv_data`, `truth`, and `b_true`.</p>
     </div>
 
+    <div class="section level2">
+    <h2 id="ref-examples">Examples<a class="anchor" aria-label="anchor" href="#ref-examples"></a></h2>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="co"># Simulate a 2-biomarker, 2-competing-risks clinical trial cohort with</span></span></span>
+<span class="r-in"><span><span class="co"># informative dropout and 12% intermittent lab missingness</span></span></span>
+<span class="r-in"><span><span class="va">sim</span> <span class="op">&lt;-</span> <span class="fu">sim_joint_surv</span><span class="op">(</span></span></span>
+<span class="r-in"><span>  N <span class="op">=</span> <span class="fl">150L</span>, M <span class="op">=</span> <span class="fl">2L</span>, K_risk <span class="op">=</span> <span class="fl">2L</span>,</span></span>
+<span class="r-in"><span>  alpha_val <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0.90</span>, <span class="op">-</span><span class="fl">0.50</span><span class="op">)</span>, phi <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="op">-</span><span class="fl">0.50</span>, <span class="fl">0.20</span><span class="op">)</span>,</span></span>
+<span class="r-in"><span>  missing_prob <span class="op">=</span> <span class="fl">0.12</span>, seed <span class="op">=</span> <span class="fl">14L</span></span></span>
+<span class="r-in"><span><span class="op">)</span></span></span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span><span class="co"># Event distribution (0 = right-censored, 1 = progression, 2 = competing risk)</span></span></span>
+<span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/table.html" class="external-link">table</a></span><span class="op">(</span>status <span class="op">=</span> <span class="va">sim</span><span class="op">$</span><span class="va">surv_data</span><span class="op">$</span><span class="va">status</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> status</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  0  1  2 </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 61 70 19 </span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span><span class="co"># Verify informative dropout: patients with earlier events have fewer follow-up visits</span></span></span>
+<span class="r-in"><span><span class="va">visits_per_id</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/integer.html" class="external-link">as.integer</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/table.html" class="external-link">table</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/factor.html" class="external-link">factor</a></span><span class="op">(</span><span class="va">sim</span><span class="op">$</span><span class="va">long_data</span><span class="op">$</span><span class="va">id</span>, levels <span class="op">=</span> <span class="va">sim</span><span class="op">$</span><span class="va">surv_data</span><span class="op">$</span><span class="va">id</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/sprintf.html" class="external-link">sprintf</a></span><span class="op">(</span><span class="st">"Mean visits: censored = %.1f vs. event = %.1f | NA rate y2 = %.1f%%\n"</span>,</span></span>
+<span class="r-in"><span>            <span class="fu"><a href="https://rdrr.io/r/base/mean.html" class="external-link">mean</a></span><span class="op">(</span><span class="va">visits_per_id</span><span class="op">[</span><span class="va">sim</span><span class="op">$</span><span class="va">surv_data</span><span class="op">$</span><span class="va">status</span> <span class="op">==</span> <span class="fl">0L</span><span class="op">]</span><span class="op">)</span>,</span></span>
+<span class="r-in"><span>            <span class="fu"><a href="https://rdrr.io/r/base/mean.html" class="external-link">mean</a></span><span class="op">(</span><span class="va">visits_per_id</span><span class="op">[</span><span class="va">sim</span><span class="op">$</span><span class="va">surv_data</span><span class="op">$</span><span class="va">status</span> <span class="op">&gt;</span> <span class="fl">0L</span><span class="op">]</span><span class="op">)</span>,</span></span>
+<span class="r-in"><span>            <span class="fl">100</span> <span class="op">*</span> <span class="fu"><a href="https://rdrr.io/r/base/mean.html" class="external-link">mean</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/NA.html" class="external-link">is.na</a></span><span class="op">(</span><span class="va">sim</span><span class="op">$</span><span class="va">long_data</span><span class="op">$</span><span class="va">y2</span><span class="op">)</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Mean visits: censored = 7.9 vs. event = 3.8 | NA rate y2 = 14.1%</span>
+<span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="va">sim</span><span class="op">$</span><span class="va">long_data</span>, <span class="fl">5</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   id time trt          y1        y2</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1  1 0.00 0.5 -0.07401724 1.1859146</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2  1 0.75 0.5  0.40994998 2.0345783</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3  1 1.50 0.5  1.58350274 0.7822338</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 4  1 2.25 0.5  1.18793500 2.8904826</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 5  1 3.00 0.5  1.97753233 1.9394364</span>
+</code></pre></div>
+    </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
     </nav></aside></div>
 

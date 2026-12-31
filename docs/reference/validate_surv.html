@@ -133,6 +133,55 @@ out-of-sample test).</p></dd>
   `mean_delta_ll`, `n_val`, and `delta_ll`.</p>
     </div>
 
+    <div class="section level2">
+    <h2 id="ref-examples">Examples<a class="anchor" aria-label="anchor" href="#ref-examples"></a></h2>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="co"># Patient-disjoint validation of biomarker-survival association (H0: alpha = 0)</span></span></span>
+<span class="r-in"><span><span class="co"># 1. True biomarker-hazard link (alpha = 0.90)</span></span></span>
+<span class="r-in"><span><span class="va">sim_sig</span> <span class="op">&lt;-</span> <span class="fu"><a href="sim_joint_surv.html">sim_joint_surv</a></span><span class="op">(</span></span></span>
+<span class="r-in"><span>  N <span class="op">=</span> <span class="fl">180L</span>, M <span class="op">=</span> <span class="fl">1L</span>, K_risk <span class="op">=</span> <span class="fl">1L</span>, alpha_val <span class="op">=</span> <span class="fl">0.90</span>, phi <span class="op">=</span> <span class="op">-</span><span class="fl">0.45</span>, seed <span class="op">=</span> <span class="fl">111L</span></span></span>
+<span class="r-in"><span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="va">sp_sig</span> <span class="op">&lt;-</span> <span class="fu"><a href="split_surv_data.html">split_surv_data</a></span><span class="op">(</span><span class="va">sim_sig</span><span class="op">$</span><span class="va">long_data</span>, <span class="va">sim_sig</span><span class="op">$</span><span class="va">surv_data</span>,</span></span>
+<span class="r-in"><span>                          prop_train <span class="op">=</span> <span class="fl">0.5</span>, seed <span class="op">=</span> <span class="fl">112L</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="va">fit_sig</span> <span class="op">&lt;-</span> <span class="fu"><a href="joint_surv.html">joint_surv</a></span><span class="op">(</span></span></span>
+<span class="r-in"><span>  <span class="va">sp_sig</span><span class="op">$</span><span class="va">train</span><span class="op">$</span><span class="va">long</span>, <span class="va">sp_sig</span><span class="op">$</span><span class="va">train</span><span class="op">$</span><span class="va">surv</span>,</span></span>
+<span class="r-in"><span>  biomarkers <span class="op">=</span> <span class="st">"y1"</span>, long_covariates <span class="op">=</span> <span class="st">"trt"</span>, surv_covariates <span class="op">=</span> <span class="st">"trt"</span>,</span></span>
+<span class="r-in"><span>  n_intervals <span class="op">=</span> <span class="fl">4L</span>, ncores <span class="op">=</span> <span class="fl">1L</span></span></span>
+<span class="r-in"><span><span class="op">)</span></span></span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span><span class="co"># Exact Universal Inference e-value (val_refit) &amp; paired patient test (train_refit)</span></span></span>
+<span class="r-in"><span><span class="va">v_ui</span> <span class="op">&lt;-</span> <span class="fu">validate_surv</span><span class="op">(</span></span></span>
+<span class="r-in"><span>  <span class="va">fit_sig</span>, val_long <span class="op">=</span> <span class="va">sp_sig</span><span class="op">$</span><span class="va">val</span><span class="op">$</span><span class="va">long</span>, val_surv <span class="op">=</span> <span class="va">sp_sig</span><span class="op">$</span><span class="va">val</span><span class="op">$</span><span class="va">surv</span>,</span></span>
+<span class="r-in"><span>  null_mode <span class="op">=</span> <span class="st">"val_refit"</span>, ncores <span class="op">=</span> <span class="fl">1L</span></span></span>
+<span class="r-in"><span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="va">v_paired</span> <span class="op">&lt;-</span> <span class="fu">validate_surv</span><span class="op">(</span></span></span>
+<span class="r-in"><span>  <span class="va">fit_sig</span>, val_long <span class="op">=</span> <span class="va">sp_sig</span><span class="op">$</span><span class="va">val</span><span class="op">$</span><span class="va">long</span>, val_surv <span class="op">=</span> <span class="va">sp_sig</span><span class="op">$</span><span class="va">val</span><span class="op">$</span><span class="va">surv</span>,</span></span>
+<span class="r-in"><span>  train_long <span class="op">=</span> <span class="va">sp_sig</span><span class="op">$</span><span class="va">train</span><span class="op">$</span><span class="va">long</span>, train_surv <span class="op">=</span> <span class="va">sp_sig</span><span class="op">$</span><span class="va">train</span><span class="op">$</span><span class="va">surv</span>,</span></span>
+<span class="r-in"><span>  null_mode <span class="op">=</span> <span class="st">"train_refit"</span>, ncores <span class="op">=</span> <span class="fl">1L</span></span></span>
+<span class="r-in"><span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/sprintf.html" class="external-link">sprintf</a></span><span class="op">(</span><span class="st">"True alpha = 0.90 -&gt; UI log_e = %.2f (confirmed = %s) | paired p = %.4g\n"</span>,</span></span>
+<span class="r-in"><span>            <span class="va">v_ui</span><span class="op">$</span><span class="va">log_e</span>, <span class="va">v_ui</span><span class="op">$</span><span class="va">confirmed</span>, <span class="va">v_paired</span><span class="op">$</span><span class="va">p_value</span><span class="op">)</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> True alpha = 0.90 -&gt; UI log_e = 16.42 (confirmed = TRUE) | paired p = 0.0002697</span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span><span class="co"># 2. Null biomarker control (alpha = 0.0 -&gt; UI controls Type-I error)</span></span></span>
+<span class="r-in"><span><span class="va">sim_null</span> <span class="op">&lt;-</span> <span class="fu"><a href="sim_joint_surv.html">sim_joint_surv</a></span><span class="op">(</span></span></span>
+<span class="r-in"><span>  N <span class="op">=</span> <span class="fl">160L</span>, M <span class="op">=</span> <span class="fl">1L</span>, K_risk <span class="op">=</span> <span class="fl">1L</span>, alpha_val <span class="op">=</span> <span class="fl">0.0</span>, phi <span class="op">=</span> <span class="op">-</span><span class="fl">0.35</span>, seed <span class="op">=</span> <span class="fl">113L</span></span></span>
+<span class="r-in"><span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="va">sp_null</span> <span class="op">&lt;-</span> <span class="fu"><a href="split_surv_data.html">split_surv_data</a></span><span class="op">(</span><span class="va">sim_null</span><span class="op">$</span><span class="va">long_data</span>, <span class="va">sim_null</span><span class="op">$</span><span class="va">surv_data</span>,</span></span>
+<span class="r-in"><span>                           prop_train <span class="op">=</span> <span class="fl">0.5</span>, seed <span class="op">=</span> <span class="fl">114L</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="va">fit_null</span> <span class="op">&lt;-</span> <span class="fu"><a href="joint_surv.html">joint_surv</a></span><span class="op">(</span></span></span>
+<span class="r-in"><span>  <span class="va">sp_null</span><span class="op">$</span><span class="va">train</span><span class="op">$</span><span class="va">long</span>, <span class="va">sp_null</span><span class="op">$</span><span class="va">train</span><span class="op">$</span><span class="va">surv</span>,</span></span>
+<span class="r-in"><span>  biomarkers <span class="op">=</span> <span class="st">"y1"</span>, long_covariates <span class="op">=</span> <span class="st">"trt"</span>, surv_covariates <span class="op">=</span> <span class="st">"trt"</span>,</span></span>
+<span class="r-in"><span>  n_intervals <span class="op">=</span> <span class="fl">4L</span>, ncores <span class="op">=</span> <span class="fl">1L</span></span></span>
+<span class="r-in"><span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="va">v_null</span> <span class="op">&lt;-</span> <span class="fu">validate_surv</span><span class="op">(</span></span></span>
+<span class="r-in"><span>  <span class="va">fit_null</span>, val_long <span class="op">=</span> <span class="va">sp_null</span><span class="op">$</span><span class="va">val</span><span class="op">$</span><span class="va">long</span>, val_surv <span class="op">=</span> <span class="va">sp_null</span><span class="op">$</span><span class="va">val</span><span class="op">$</span><span class="va">surv</span>,</span></span>
+<span class="r-in"><span>  null_mode <span class="op">=</span> <span class="st">"val_refit"</span>, ncores <span class="op">=</span> <span class="fl">1L</span></span></span>
+<span class="r-in"><span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/sprintf.html" class="external-link">sprintf</a></span><span class="op">(</span><span class="st">"Null alpha = 0.00 -&gt; UI log_e = %.2f (confirmed = %s)\n"</span>,</span></span>
+<span class="r-in"><span>            <span class="va">v_null</span><span class="op">$</span><span class="va">log_e</span>, <span class="va">v_null</span><span class="op">$</span><span class="va">confirmed</span><span class="op">)</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Null alpha = 0.00 -&gt; UI log_e = -5.83 (confirmed = FALSE)</span>
+</code></pre></div>
+    </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
     </nav></aside></div>
 

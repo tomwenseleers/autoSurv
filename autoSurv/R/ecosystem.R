@@ -43,6 +43,7 @@ NULL
 #' @param newdata Optional data frame for \code{predict()}.
 #' @param ... Further arguments.
 #' @name autoSurv_extractors
+#' @example examples/autoSurv_extractors.R
 #' @export
 coef.autoSurv <- function(object, component = c("survival", "longitudinal", "all"),
                           risk = 1L, biomarker = 1L, ...) {
