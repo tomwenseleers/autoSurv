@@ -194,6 +194,38 @@ get_data.autoSurv <- function(x, component = "survival", ...) {
   NULL
 }
 
+.surv_effects_sources <- function(mod, component = c("survival", "longitudinal"),
+                                  risk = 1L, biomarker = 1L, vcov_type = "sandwich") {
+  component <- match.arg(component)
+  f_eff <- formula.autoSurv(mod, component = component)
+  df_eff <- as.data.frame(model.frame.autoSurv(mod, component = component))
+  df_eff$.autoSurv_y <- rep(1.0, nrow(df_eff))
+  fam_eff <- if (component == "survival") stats::quasipoisson("log") else stats::gaussian("identity")
+  cl <- call("glm", formula = f_eff, data = df_eff, family = fam_eff)
+  list(
+    formula = f_eff,
+    call = cl,
+    family = fam_eff,
+    coefficients = coef.autoSurv(mod, component = component, risk = risk, biomarker = biomarker),
+    vcov = as.matrix(vcov.autoSurv(mod, component = component, type = vcov_type,
+                                   risk = risk, biomarker = biomarker))
+  )
+}
+
+#' @rawNamespace S3method(effects::effSources, autoSurv)
+effSources.autoSurv <- function(mod) {
+  .surv_effects_sources(mod, component = "survival")
+}
+
+#' @rawNamespace S3method(effects::Effect, autoSurv)
+Effect.autoSurv <- function(focal.predictors, mod, component = c("survival", "longitudinal"),
+                            risk = 1L, biomarker = 1L, vcov_type = "sandwich", ...) {
+  component <- match.arg(component)
+  src <- .surv_effects_sources(mod, component = component, risk = risk,
+                               biomarker = biomarker, vcov_type = vcov_type)
+  effects::Effect.default(focal.predictors, mod, ..., sources = src)
+}
+
 #' @rawNamespace S3method(generics::tidy, autoSurv)
 tidy.autoSurv <- function(x, conf.int = FALSE, conf.level = 0.95, se_type = "sandwich", ...) {
   ci <- confint.autoSurv(x, level = conf.level, se_type = se_type)

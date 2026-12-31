@@ -2,6 +2,8 @@
 
 S3method(coef,autoSurv)
 S3method(confint,autoSurv)
+S3method(effects::Effect, autoSurv)
+S3method(effects::effSources, autoSurv)
 S3method(emmeans::emm_basis, autoSurv)
 S3method(emmeans::recover_data, autoSurv)
 S3method(formula,autoSurv)

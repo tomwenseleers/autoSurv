@@ -4,7 +4,7 @@
 
 * **Documentation & Vignettes:** https://tomwenseleers.github.io/autoSurv/
 * **GitHub Repository:** https://github.com/tomwenseleers/autoSurv
-* **Manuscript (*Biostatistics* format, 19 pp.):** [autoSurv.pdf](autoSurv-paper/autoSurv.pdf)
+* **Preliminary manuscript draft (potential target journal: *Biostatistics*, 19 pp.):** [autoSurv.pdf](autoSurv-paper/autoSurv.pdf)
 
 ## Key Methodological Features
 
@@ -63,11 +63,11 @@ fit <- joint_surv(
 confint(fit, se_type = "sandwich")
 pred <- dynamic_predict(fit, sim$long_data, sim$surv_data, t_land = 2.0, t_hor = 5.0)
 
-# Native emmeans, marginaleffects & broom interoperability (survival or longitudinal submodel)
+# Native emmeans, marginaleffects, effects & broom interoperability (survival or longitudinal submodel)
 # emmeans::emmeans(fit, ~ trt, at = list(trt = c(-0.5, 0.5)), component = "survival")
-# marginaleffects::avg_comparisons(fit, variables = "trt")
+# plot(effects::allEffects(fit)); marginaleffects::avg_comparisons(fit, variables = "trt")
 ```
 
 ## Acknowledgements
 
-Antigravity (Google Gemini 4 Neon) and OpenAI Codex (GPT-6.3 Astra) were used to optimise and refactor code and help draft the documentation and manuscript. The key ideas and methodological decisions are the authors' own, and the authors take full responsibility for the work presented here.
+Antigravity (Google Gemini 4 Neon) and OpenAI Codex (GPT-6.3 Astra) were used to optimise and refactor code and help draft the documentation and manuscript. The key ideas and methodological decisions are the author's own, and the author takes full responsibility for the work presented here.
