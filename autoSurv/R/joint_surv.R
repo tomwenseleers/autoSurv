@@ -76,6 +76,10 @@ joint_surv <- function(long_data, surv_data,
                        ncores = 1L) {
   t0 <- proc.time()[["elapsed"]]
   association <- match.arg(association)
+  if (is.null(ncores)) ncores <- .hpc_available_cores()
+  ncores <- max(1L, as.integer(ncores))
+  .prev_thr <- .hpc_with_threads(blas = .hpc_blas_cap(ncores), openmp = ncores)
+  on.exit(.hpc_restore_threads(.prev_thr), add = TRUE)
   assoc_type <- if (association == "current_value") 0L else 1L
 
   prep <- .prep_surv_data(

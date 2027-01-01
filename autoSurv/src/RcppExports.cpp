@@ -10,6 +10,18 @@ Rcpp::Rostream<true>&  Rcpp::Rcout = Rcpp::Rcpp_cout_get();
 Rcpp::Rostream<false>& Rcpp::Rcerr = Rcpp::Rcpp_cerr_get();
 #endif
 
+// hpc_threads_cpp
+Rcpp::List hpc_threads_cpp(int blas, int openmp);
+RcppExport SEXP _autoSurv_hpc_threads_cpp(SEXP blasSEXP, SEXP openmpSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< int >::type blas(blasSEXP);
+    Rcpp::traits::input_parameter< int >::type openmp(openmpSEXP);
+    rcpp_result_gen = Rcpp::wrap(hpc_threads_cpp(blas, openmp));
+    return rcpp_result_gen;
+END_RCPP
+}
 // surv_joint_lbfgs_cpp
 List surv_joint_lbfgs_cpp(NumericVector theta_init, int N, int M, int P_long, int K_risk, int J_int, int P_surv, bool use_slope_assoc, int assoc_type, IntegerVector row_start, IntegerVector row_end, NumericVector t_long, NumericMatrix X_long, NumericMatrix Y_long, NumericMatrix X_long_base, NumericVector T_surv, IntegerVector status, NumericMatrix W_surv, NumericVector knots, double lam_h0_smooth, double lam_ridge, bool fix_alpha, bool compute_hessian, int max_iter, double tol, int ncores);
 RcppExport SEXP _autoSurv_surv_joint_lbfgs_cpp(SEXP theta_initSEXP, SEXP NSEXP, SEXP MSEXP, SEXP P_longSEXP, SEXP K_riskSEXP, SEXP J_intSEXP, SEXP P_survSEXP, SEXP use_slope_assocSEXP, SEXP assoc_typeSEXP, SEXP row_startSEXP, SEXP row_endSEXP, SEXP t_longSEXP, SEXP X_longSEXP, SEXP Y_longSEXP, SEXP X_long_baseSEXP, SEXP T_survSEXP, SEXP statusSEXP, SEXP W_survSEXP, SEXP knotsSEXP, SEXP lam_h0_smoothSEXP, SEXP lam_ridgeSEXP, SEXP fix_alphaSEXP, SEXP compute_hessianSEXP, SEXP max_iterSEXP, SEXP tolSEXP, SEXP ncoresSEXP) {
@@ -111,6 +123,7 @@ END_RCPP
 }
 
 static const R_CallMethodDef CallEntries[] = {
+    {"_autoSurv_hpc_threads_cpp", (DL_FUNC) &_autoSurv_hpc_threads_cpp, 2},
     {"_autoSurv_surv_joint_lbfgs_cpp", (DL_FUNC) &_autoSurv_surv_joint_lbfgs_cpp, 26},
     {"_autoSurv_surv_dynamic_predict_cpp", (DL_FUNC) &_autoSurv_surv_dynamic_predict_cpp, 20},
     {"_autoSurv_surv_joint_eval_cpp", (DL_FUNC) &_autoSurv_surv_joint_eval_cpp, 23},
