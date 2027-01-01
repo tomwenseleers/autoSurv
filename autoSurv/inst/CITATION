@@ -1,0 +1,19 @@
+citHeader("To cite autoSurv in publications, please cite the R package and/or the accompanying preliminary manuscript draft:")
+
+bibentry(
+  bibtype = "Manual",
+  title   = paste(meta$Package, meta$Title, sep = ": "),
+  author  = person("Tom", "Wenseleers"),
+  year    = "2027",
+  note    = paste("R package version", meta$Version),
+  url     = "https://tomwenseleers.github.io/autoSurv/"
+)
+
+bibentry(
+  bibtype      = "Misc",
+  title        = "autoSurv: Fast Multivariate Joint Longitudinal-Survival and Competing-Risks Modelling",
+  author       = person("Tom", "Wenseleers"),
+  year         = "2027",
+  howpublished = "Preliminary manuscript draft, KU Leuven",
+  url          = "https://github.com/tomwenseleers/autoSurv/blob/main/autoSurv-paper/autoSurv.pdf"
+)

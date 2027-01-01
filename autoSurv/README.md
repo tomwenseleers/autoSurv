@@ -68,6 +68,40 @@ pred <- dynamic_predict(fit, sim$long_data, sim$surv_data, t_land = 2.0, t_hor =
 # plot(effects::allEffects(fit)); marginaleffects::avg_comparisons(fit, variables = "trt")
 ```
 
+## Citation
+
+To cite **autoSurv** in publications, please use the software citation and/or the accompanying preliminary manuscript draft (also available via `citation("autoSurv")` in R and on the [Authors and Citation](https://tomwenseleers.github.io/autoSurv/authors.html#citation) page):
+
+**Author(s):** Tom Wenseleers (KU Leuven)
+
+**R package:**
+
+> Wenseleers T (2027). *autoSurv: Fast Multivariate Joint Longitudinal-Survival and Competing-Risks Models*. R package version 0.2.0, <https://tomwenseleers.github.io/autoSurv/>.
+
+```bibtex
+@Manual{autosurv_pkg,
+  title  = {autoSurv: Fast Multivariate Joint Longitudinal-Survival and Competing-Risks Models},
+  author = {Tom Wenseleers},
+  year   = {2027},
+  note   = {R package version 0.2.0},
+  url    = {https://tomwenseleers.github.io/autoSurv/}
+}
+```
+
+**Preliminary manuscript draft (tentative title):**
+
+> Wenseleers T (2027). *autoSurv: Fast Multivariate Joint Longitudinal-Survival and Competing-Risks Modelling*. Preliminary manuscript draft, KU Leuven. Available at <https://github.com/tomwenseleers/autoSurv/blob/main/autoSurv-paper/autoSurv.pdf>.
+
+```bibtex
+@Misc{autosurv_paper,
+  title        = {autoSurv: Fast Multivariate Joint Longitudinal-Survival and Competing-Risks Modelling},
+  author       = {Tom Wenseleers},
+  year         = {2027},
+  howpublished = {Preliminary manuscript draft, KU Leuven},
+  url          = {https://github.com/tomwenseleers/autoSurv/blob/main/autoSurv-paper/autoSurv.pdf}
+}
+```
+
 ## Acknowledgements
 
 Antigravity (Google Gemini 4 Neon) and OpenAI Codex (GPT-6.3 Astra) were used to optimise and refactor code and help draft the documentation and manuscript. The key ideas and methodological decisions are the author's own, and the author takes full responsibility for the work presented here.
